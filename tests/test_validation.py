@@ -1,9 +1,9 @@
 import pytest
 import torch
 
-from tinydiffusion.diffusion.ddpm import DDPM
-from tinydiffusion.models.unet import UNet
-from tinydiffusion.training.validation import eval_timesteps, validation_loss
+from noisette.diffusion.ddpm import DDPM
+from noisette.models.unet import UNet
+from noisette.training.validation import eval_timesteps, validation_loss
 
 
 @pytest.fixture

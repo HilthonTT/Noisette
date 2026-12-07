@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from tinydiffusion.sweep import (
+from noisette.sweep import (
     DONE_FILENAME,
     SweepRun,
     point_name,
@@ -10,9 +10,9 @@ from tinydiffusion.sweep import (
     sweep_points,
     sweep_summary,
 )
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.training.interrupt import TrainingCancelled
-from tinydiffusion.utils.tracking import METRICS_FILENAME
+from noisette.training.config import TrainConfig
+from noisette.training.interrupt import TrainingCancelled
+from noisette.utils.tracking import METRICS_FILENAME
 
 BASE = TrainConfig(num_epochs=1, device="cpu")
 

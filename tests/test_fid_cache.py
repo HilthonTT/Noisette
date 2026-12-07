@@ -5,8 +5,8 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from tinydiffusion.metrics import evaluate
-from tinydiffusion.metrics.cache import (
+from noisette.metrics import evaluate
+from noisette.metrics.cache import (
     CACHE_DIRNAME,
     extractor_id,
     load_reference_features,
@@ -17,13 +17,13 @@ from tinydiffusion.metrics.cache import (
     save_reference_stats,
     spatial_stats_path,
 )
-from tinydiffusion.metrics.evaluate import fid_for_checkpoint
-from tinydiffusion.metrics.features import FeatureBank
-from tinydiffusion.metrics.fid import FeatureStats
-from tinydiffusion.training.checkpoints import save_checkpoint
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.training.ema import EMA
-from tinydiffusion.training.model import build_model
+from noisette.metrics.evaluate import fid_for_checkpoint
+from noisette.metrics.features import FeatureBank
+from noisette.metrics.fid import FeatureStats
+from noisette.training.checkpoints import save_checkpoint
+from noisette.training.config import TrainConfig
+from noisette.training.ema import EMA
+from noisette.training.model import build_model
 
 TINY = TrainConfig(
     image_size=8,

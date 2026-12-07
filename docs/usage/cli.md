@@ -1,6 +1,6 @@
 # Running the CLI
 
-How to invoke `tinydiffusion` — the wrapper scripts, and what they do that a
+How to invoke `noisette` — the wrapper scripts, and what they do that a
 bare `python` cannot.
 
 Part of [Usage](../../USAGE.md).
@@ -26,27 +26,27 @@ With no arguments a wrapper prints the CLI help. `--version` (or `-V`) prints
 the installed version and exits:
 
 ```bash
-./scripts/run.sh --version      # tinydiffusion 0.1.0
+./scripts/run.sh --version      # noisette 0.1.0
 ```
 
-The number comes from `src/tinydiffusion/version.py`, which is also what
+The number comes from `src/noisette/version.py`, which is also what
 `pyproject.toml` builds the distribution version from — so a checkout run from
 source reports the same string as an installed wheel.
 
 Equivalent invocations, if you prefer not to use the wrappers:
 
 ```bash
-uv run --no-sync tinydiffusion train --config configs/mnist.toml
-.venv/bin/python -m tinydiffusion.cli train --config configs/mnist.toml     # Unix
-.\.venv\Scripts\python.exe -m tinydiffusion.cli train --config configs\mnist.toml
+uv run --no-sync noisette train --config configs/mnist.toml
+.venv/bin/python -m noisette.cli train --config configs/mnist.toml     # Unix
+.\.venv\Scripts\python.exe -m noisette.cli train --config configs\mnist.toml
 ```
 
 Two invocations that do **not** work:
 
-- `python src/tinydiffusion/cli/commands.py` — in a `src/` layout the package is
+- `python src/noisette/cli/commands.py` — in a `src/` layout the package is
   importable only from an environment it is installed into, and running a file
   by path puts *that file's* directory on `sys.path` rather than `src/`.
-  Result: `ModuleNotFoundError: No module named 'tinydiffusion'`.
+  Result: `ModuleNotFoundError: No module named 'noisette'`.
 - `bash .\scripts\run.sh` — bash reads the backslashes as escapes and
   looks for a file named `.scriptsrun.sh`. Use `./scripts/run.sh` or
   `bash scripts/run.sh`.

@@ -1,8 +1,8 @@
 import pytest
 import torch
 
-from tinydiffusion.metrics.features import FeatureBank
-from tinydiffusion.metrics.precision_recall import (
+from noisette.metrics.features import FeatureBank
+from noisette.metrics.precision_recall import (
     DEFAULT_NEIGHBOURS,
     compute_precision_recall,
     precision_recall_from_features,

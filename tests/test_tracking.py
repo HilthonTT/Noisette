@@ -3,7 +3,7 @@ import json
 import pytest
 import torch
 
-from tinydiffusion.utils.tracking import (
+from noisette.utils.tracking import (
     METRICS_FILENAME,
     ConsoleBackend,
     JsonlBackend,

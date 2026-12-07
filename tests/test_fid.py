@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from tinydiffusion.metrics import FeatureStats, compute_fid, fid_from_stats
+from noisette.metrics import FeatureStats, compute_fid, fid_from_stats
 
 
 def gaussian(n, dim, *, mean=0.0, scale=1.0, seed=0):

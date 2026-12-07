@@ -8,15 +8,15 @@ from pathlib import Path
 import pytest
 import torch
 
-from tinydiffusion import __version__, cli
-from tinydiffusion import version as version_module
-from tinydiffusion.cli import build_parser, main
-from tinydiffusion.cli import commands as cli_commands
-from tinydiffusion.metrics.evaluate import DEFAULT_FID_IMAGES
-from tinydiffusion.metrics.kid import DEFAULT_KID_SUBSET_SIZE, DEFAULT_KID_SUBSETS
-from tinydiffusion.metrics.precision_recall import DEFAULT_NEIGHBOURS
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.utils.precision import DEFAULT_PRECISION, PRECISIONS
+from noisette import __version__, cli
+from noisette import version as version_module
+from noisette.cli import build_parser, main
+from noisette.cli import commands as cli_commands
+from noisette.metrics.evaluate import DEFAULT_FID_IMAGES
+from noisette.metrics.kid import DEFAULT_KID_SUBSET_SIZE, DEFAULT_KID_SUBSETS
+from noisette.metrics.precision_recall import DEFAULT_NEIGHBOURS
+from noisette.training.config import TrainConfig
+from noisette.utils.precision import DEFAULT_PRECISION, PRECISIONS
 
 
 def test_version_is_exposed():
@@ -28,13 +28,13 @@ def test_the_version_flag_prints_the_version(capsys):
     with pytest.raises(SystemExit) as exit_info:
         build_parser().parse_args(["--version"])
     assert exit_info.value.code == 0
-    assert capsys.readouterr().out.strip() == f"tinydiffusion {__version__}"
+    assert capsys.readouterr().out.strip() == f"noisette {__version__}"
 
 
-@pytest.mark.parametrize("module", ["tinydiffusion", "tinydiffusion.cli"])
+@pytest.mark.parametrize("module", ["noisette", "noisette.cli"])
 def test_the_package_runs_as_a_module(module):
-    # scripts/run.sh and run.ps1 launch `-m tinydiffusion.cli`, and torchrun
-    # needs `-m tinydiffusion`; neither path goes through the console script.
+    # scripts/run.sh and run.ps1 launch `-m noisette.cli`, and torchrun
+    # needs `-m noisette`; neither path goes through the console script.
     result = subprocess.run(
         [sys.executable, "-m", module, "--version"],
         capture_output=True,
@@ -42,7 +42,7 @@ def test_the_package_runs_as_a_module(module):
         check=False,
     )
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == f"tinydiffusion {__version__}"
+    assert result.stdout.strip() == f"noisette {__version__}"
 
 
 def test_the_short_version_flag_matches():
@@ -245,7 +245,7 @@ def test_serve_builds_a_config_and_runs(capsys, monkeypatch, tmp_path):
     checkpoint = tmp_path / "m.pt"
     checkpoint.write_bytes(b"")
     seen = {}
-    monkeypatch.setattr("tinydiffusion.server.app.serve", lambda config: seen.update(config=config))
+    monkeypatch.setattr("noisette.server.app.serve", lambda config: seen.update(config=config))
 
     assert main(["serve", "--checkpoint", str(checkpoint), "--port", "9999"]) == 0
     assert seen["config"].checkpoint == checkpoint
@@ -649,7 +649,7 @@ def test_main_reports_a_missing_tui_extra(capsys, monkeypatch):
             raise ImportError("no textual")
         return real_import(name, *args, **kwargs)
 
-    monkeypatch.delitem(sys.modules, "tinydiffusion.tui.app", raising=False)
+    monkeypatch.delitem(sys.modules, "noisette.tui.app", raising=False)
     monkeypatch.setattr(builtins, "__import__", refuse_textual)
     assert main(["tui"]) == 1
     assert "tui" in capsys.readouterr().err
@@ -667,7 +667,7 @@ def test_the_dashboard_silences_the_console_backend(monkeypatch):
         seen["cfg"] = cfg
         seen["autostart"] = autostart
 
-    monkeypatch.setattr("tinydiffusion.tui.run_tui", fake_run_tui)
+    monkeypatch.setattr("noisette.tui.run_tui", fake_run_tui)
     assert main(["tui", "--set", "log_jsonl=true", "--start"]) == 0
     assert seen["cfg"].log_console is False
     assert seen["cfg"].log_jsonl is True
@@ -750,21 +750,21 @@ def test_karras_spacing_is_offered_everywhere_a_spacing_is(command):
     ],
 )
 def test_an_axis_reads_its_values_as_toml(raw, expected):
-    from tinydiffusion.cli.options import sweep_axis
+    from noisette.cli.options import sweep_axis
 
     assert sweep_axis(raw) == expected
 
 
 @pytest.mark.parametrize("raw", ["lr", "=1,2", "lr=", "lr=,"])
 def test_a_malformed_axis_is_an_argument_error(raw):
-    from tinydiffusion.cli.options import sweep_axis
+    from noisette.cli.options import sweep_axis
 
     with pytest.raises(argparse.ArgumentTypeError):
         sweep_axis(raw)
 
 
 def test_axis_value_cannot_splice_in_a_second_toml_key():
-    from tinydiffusion.cli.options import sweep_axis, toml_value
+    from noisette.cli.options import sweep_axis, toml_value
 
     # A newline and a `]` would otherwise close the array and start a new key,
     # parsing as just [1e-4] and dropping the rest without a word.

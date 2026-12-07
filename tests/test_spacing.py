@@ -4,7 +4,7 @@ import pytest
 import torch
 import torch.nn as nn
 
-from tinydiffusion.diffusion.ddim import (
+from noisette.diffusion.ddim import (
     DEFAULT_SPACING,
     KARRAS_RHO,
     SPACINGS,
@@ -16,16 +16,16 @@ from tinydiffusion.diffusion.ddim import (
     spacing_names,
     uniform_timesteps,
 )
-from tinydiffusion.diffusion.ddpm import DDPM
-from tinydiffusion.diffusion.dpm_solver import dpmpp_sample
-from tinydiffusion.diffusion.samplers import SAMPLERS
-from tinydiffusion.diffusion.schedules import (
+from noisette.diffusion.ddpm import DDPM
+from noisette.diffusion.dpm_solver import dpmpp_sample
+from noisette.diffusion.samplers import SAMPLERS
+from noisette.diffusion.schedules import (
     cosine_beta_schedule,
     ddpm_schedules,
     enforce_zero_terminal_snr,
     linear_beta_schedule,
 )
-from tinydiffusion.training.config import TrainConfig
+from noisette.training.config import TrainConfig
 
 T = 100
 

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from tinydiffusion.training.config import TrainConfig, load_config
+from noisette.training.config import TrainConfig, load_config
 
 
 def write(tmp_path: Path, text: str) -> Path:

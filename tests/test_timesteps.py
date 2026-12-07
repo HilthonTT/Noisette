@@ -2,15 +2,15 @@ import pytest
 import torch
 import torch.nn as nn
 
-from tinydiffusion.diffusion.gaussian_diffusion import GaussianDiffusion
-from tinydiffusion.diffusion.schedules import linear_beta_schedule
-from tinydiffusion.diffusion.timesteps import (
+from noisette.diffusion.gaussian_diffusion import GaussianDiffusion
+from noisette.diffusion.schedules import linear_beta_schedule
+from noisette.diffusion.timesteps import (
     LossSecondMomentResampler,
     UniformSampler,
     timestep_sampler,
 )
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.training.model import build_model
+from noisette.training.config import TrainConfig
+from noisette.training.model import build_model
 
 T = 8
 

@@ -2,13 +2,13 @@ import pytest
 import torch
 import torch.nn as nn
 
-from tinydiffusion.diffusion.ddim import (
+from noisette.diffusion.ddim import (
     ddim_sample,
     quadratic_timesteps,
     uniform_timesteps,
 )
-from tinydiffusion.diffusion.ddpm import DDPM
-from tinydiffusion.diffusion.schedules import linear_beta_schedule
+from noisette.diffusion.ddpm import DDPM
+from noisette.diffusion.schedules import linear_beta_schedule
 
 T = 100
 

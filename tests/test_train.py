@@ -10,28 +10,28 @@ import pytest
 import torch
 from PIL import Image
 
-from tinydiffusion.diffusion.gaussian_diffusion import GaussianDiffusion, LossTerms
-from tinydiffusion.sampling import load_for_sampling, sample_from_checkpoint
-from tinydiffusion.training import artifacts as artifacts_module
-from tinydiffusion.training import batches as batches_module
-from tinydiffusion.training import checkpoints as ckpt_module
-from tinydiffusion.training import loop as loop_module
-from tinydiffusion.training import lr as lr_module
-from tinydiffusion.training import model as model_module
-from tinydiffusion.training import reporting as reporting_module
-from tinydiffusion.training import setup as train_setup
-from tinydiffusion.training import train as train_module
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.training.ema import EMA
-from tinydiffusion.training.interrupt import InterruptChoice, TrainingCancelled
-from tinydiffusion.utils.tracking import METRICS_FILENAME, null_logger
+from noisette.diffusion.gaussian_diffusion import GaussianDiffusion, LossTerms
+from noisette.sampling import load_for_sampling, sample_from_checkpoint
+from noisette.training import artifacts as artifacts_module
+from noisette.training import batches as batches_module
+from noisette.training import checkpoints as ckpt_module
+from noisette.training import loop as loop_module
+from noisette.training import lr as lr_module
+from noisette.training import model as model_module
+from noisette.training import reporting as reporting_module
+from noisette.training import setup as train_setup
+from noisette.training import train as train_module
+from noisette.training.config import TrainConfig
+from noisette.training.ema import EMA
+from noisette.training.interrupt import InterruptChoice, TrainingCancelled
+from noisette.utils.tracking import METRICS_FILENAME, null_logger
 
 
 def _patch_loader(monkeypatch, factory):
     """Stand a fake dataloader in everywhere a run reaches for one.
 
     A run builds three: its training loader, and the two fixed reads in
-    :mod:`~tinydiffusion.training.batches`. A fixture that replaced only the
+    :mod:`~noisette.training.batches`. A fixture that replaced only the
     first would leave the held-out slice and the real strip coming off the
     actual dataset.
     """
@@ -574,7 +574,7 @@ def test_checkpoint_paths_use_forward_slashes(tiny_cfg, fake_loader):
 
 def test_reading_the_held_out_slice_leaves_the_global_rng_alone(tiny_cfg, monkeypatch):
     """A resume restores the RNG before this runs; drawing from it would undo that."""
-    from tinydiffusion.data import datasets as datasets_module
+    from noisette.data import datasets as datasets_module
 
     images = [(torch.zeros(1, 16, 16), 0) for _ in range(4)]
     monkeypatch.setattr(datasets_module, "image_dataset", lambda *a, **k: images)
@@ -1036,9 +1036,9 @@ def test_compiling_needs_triton_on_cuda(monkeypatch):
 
 def test_the_old_train_mnist_module_still_works_and_warns():
     """0.2 code imported the loop from train_mnist; that has to keep resolving."""
-    sys.modules.pop("tinydiffusion.training.train_mnist", None)
-    with pytest.warns(DeprecationWarning, match="tinydiffusion.training.train"):
-        legacy = importlib.import_module("tinydiffusion.training.train_mnist")
+    sys.modules.pop("noisette.training.train_mnist", None)
+    with pytest.warns(DeprecationWarning, match="noisette.training.train"):
+        legacy = importlib.import_module("noisette.training.train_mnist")
 
     assert legacy.train_mnist is train_module.train
     assert legacy.build_model is model_module.build_model
@@ -1048,7 +1048,7 @@ def test_the_old_train_mnist_module_still_works_and_warns():
 
 
 def test_drain_replays_every_batch_in_order():
-    from tinydiffusion.utils.tracking import null_logger
+    from noisette.utils.tracking import null_logger
 
     pending = [{"train/loss": torch.tensor(float(i))} for i in (1.0, 2.0, 3.0)]
     with null_logger() as logger:
@@ -1062,7 +1062,7 @@ def test_drain_replays_every_batch_in_order():
 
 
 def test_drain_carries_the_smoothed_loss_across_calls():
-    from tinydiffusion.utils.tracking import null_logger
+    from noisette.utils.tracking import null_logger
 
     with null_logger() as logger:
         first = reporting_module.drain_metrics([{"train/loss": torch.tensor(1.0)}], logger, None)
@@ -1072,7 +1072,7 @@ def test_drain_carries_the_smoothed_loss_across_calls():
 
 
 def test_drain_of_nothing_leaves_the_smoothed_loss_alone():
-    from tinydiffusion.utils.tracking import null_logger
+    from noisette.utils.tracking import null_logger
 
     with null_logger() as logger:
         assert reporting_module.drain_metrics([], logger, 0.5) == 0.5
@@ -1080,7 +1080,7 @@ def test_drain_of_nothing_leaves_the_smoothed_loss_alone():
 
 
 def test_drain_keeps_tensor_and_float_metrics_on_their_own_keys():
-    from tinydiffusion.utils.tracking import null_logger
+    from noisette.utils.tracking import null_logger
 
     pending = [
         {
@@ -1099,7 +1099,7 @@ def test_drain_keeps_tensor_and_float_metrics_on_their_own_keys():
 
 
 def test_drain_handles_a_batch_of_floats_only():
-    from tinydiffusion.utils.tracking import null_logger
+    from noisette.utils.tracking import null_logger
 
     with null_logger() as logger:
         loss_ema = reporting_module.drain_metrics([{"train/loss": 3.0}], logger, None)
@@ -1320,7 +1320,7 @@ def test_only_the_main_rank_replays_the_checkpoint_rng(tiny_cfg, tmp_path):
 
 
 def _scoring_run(cfg):
-    """Just enough of a :class:`~tinydiffusion.training.loop.Run` for score_epoch."""
+    """Just enough of a :class:`~noisette.training.loop.Run` for score_epoch."""
     return SimpleNamespace(cfg=cfg, diffusion=None, ema=SimpleNamespace(module=None))
 
 

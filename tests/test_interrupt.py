@@ -2,7 +2,7 @@ import signal
 
 import pytest
 
-from tinydiffusion.training.interrupt import InterruptGuard, interrupt_guard
+from noisette.training.interrupt import InterruptGuard, interrupt_guard
 
 
 class FakePrompt:

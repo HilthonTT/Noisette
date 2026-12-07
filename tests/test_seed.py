@@ -3,7 +3,7 @@ import random
 import numpy as np
 import torch
 
-from tinydiffusion.utils import seed_everything
+from noisette.utils import seed_everything
 
 
 def test_returns_the_applied_seed():

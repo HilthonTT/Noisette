@@ -4,7 +4,7 @@ import pytest
 
 pytest.importorskip("textual", reason="needs the 'tui' extra")
 
-from tinydiffusion.tui.themes import (
+from noisette.tui.themes import (
     CUSTOM_THEMES,
     DEFAULT_THEME,
     cycle_order,
@@ -17,7 +17,7 @@ from tinydiffusion.tui.themes import (
 @pytest.fixture(autouse=True)
 def config_dir(tmp_path, monkeypatch):
     """Point the preferences file at the test's own directory."""
-    monkeypatch.setenv("TINYDIFFUSION_CONFIG_DIR", str(tmp_path / "config"))
+    monkeypatch.setenv("NOISETTE_CONFIG_DIR", str(tmp_path / "config"))
     return tmp_path / "config"
 
 
@@ -36,12 +36,12 @@ def test_ours_lead_the_cycle():
 
 
 def test_a_theme_nobody_listed_still_appears():
-    order = cycle_order(["tinydiffusion", "some-new-theme"])
+    order = cycle_order(["noisette", "some-new-theme"])
     assert "some-new-theme" in order
 
 
 def test_the_cycle_never_repeats_a_theme():
-    order = cycle_order(["nord", "nord", "tinydiffusion"])
+    order = cycle_order(["nord", "nord", "noisette"])
     assert len(order) == len(set(order))
 
 
@@ -81,6 +81,6 @@ def test_a_directory_that_cannot_be_written_is_survived(monkeypatch):
 
 
 def test_the_config_directory_can_be_pointed_somewhere_else(tmp_path, monkeypatch):
-    monkeypatch.delenv("TINYDIFFUSION_CONFIG_DIR")
+    monkeypatch.delenv("NOISETTE_CONFIG_DIR")
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
-    assert preferences_path().parent == tmp_path / "xdg" / "tinydiffusion"
+    assert preferences_path().parent == tmp_path / "xdg" / "noisette"

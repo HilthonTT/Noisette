@@ -3,8 +3,8 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "tinydiffusion"
-# Read from src/tinydiffusion/version.py, so the number lives in exactly one place.
+name = "noisette"
+# Read from src/noisette/version.py, so the number lives in exactly one place.
 dynamic = ["version"]
 description = "A PyTorch implementation of a diffusion model for image generation."
 readme = "README.md"
@@ -37,11 +37,11 @@ dependencies = [
 [project.optional-dependencies]
 # Optional experiment tracking / logging backends.
 tracking = ["tensorboard>=2.21", "wandb>=0.31"]
-# The HTTP sampling server (`tinydiffusion serve`).
+# The HTTP sampling server (`noisette serve`).
 server = ["fastapi>=0.165", "uvicorn>=0.54"]
-# Figures from a run's metrics.jsonl (`tinydiffusion plot`).
+# Figures from a run's metrics.jsonl (`noisette plot`).
 plots = ["matplotlib>=3.11"]
-# The training dashboard (`tinydiffusion tui`).
+# The training dashboard (`noisette tui`).
 tui = ["textual>=8.2"]
 
 [project.urls]
@@ -51,7 +51,7 @@ Issues = "https://github.com/HilthonTT/TinyDiffusion/issues"
 Changelog = "https://github.com/HilthonTT/TinyDiffusion/blob/main/CHANGELOG.md"
 
 [project.scripts]
-tinydiffusion = "tinydiffusion.cli:main"
+noisette = "noisette.cli:main"
 
 [dependency-groups]
 dev = [
@@ -91,10 +91,10 @@ torch = [{ index = "pytorch-cu132", marker = "sys_platform == 'win32'" }]
 torchvision = [{ index = "pytorch-cu132", marker = "sys_platform == 'win32'" }]
 
 [tool.hatch.version]
-path = "src/tinydiffusion/version.py"
+path = "src/noisette/version.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/tinydiffusion"]
+packages = ["src/noisette"]
 
 # ---------------------------------------------------------------------------
 # Ruff (lint + format)
@@ -158,7 +158,7 @@ ignore_missing_imports = true
 # `nn.Module.__call__` is typed as returning Any, so every `return self.layer(x)`
 # trips warn_return_any. Our own `forward` annotations are the real contract;
 # strictness stays on for everything else.
-module = ["tinydiffusion.*"]
+module = ["noisette.*"]
 warn_return_any = false
 
 # ---------------------------------------------------------------------------
@@ -183,7 +183,7 @@ filterwarnings = ["error", "default::DeprecationWarning"]
 # coverage
 # ---------------------------------------------------------------------------
 [tool.coverage.run]
-source = ["src/tinydiffusion"]
+source = ["src/noisette"]
 branch = true
 
 [tool.coverage.report]

@@ -3,14 +3,14 @@ import dataclasses
 import pytest
 import torch
 
-from tinydiffusion import sampling
-from tinydiffusion.diffusion.guidance import ClassifierFreeGuidance
-from tinydiffusion.models.blocks import ResBlock, SelfAttention
-from tinydiffusion.sampling import load_for_sampling, resolve_labels, sample_from_checkpoint
-from tinydiffusion.training.checkpoints import save_checkpoint
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.training.ema import EMA
-from tinydiffusion.training.model import build_model
+from noisette import sampling
+from noisette.diffusion.guidance import ClassifierFreeGuidance
+from noisette.models.blocks import ResBlock, SelfAttention
+from noisette.sampling import load_for_sampling, resolve_labels, sample_from_checkpoint
+from noisette.training.checkpoints import save_checkpoint
+from noisette.training.config import TrainConfig
+from noisette.training.ema import EMA
+from noisette.training.model import build_model
 
 TINY = TrainConfig(
     image_size=8,

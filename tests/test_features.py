@@ -1,8 +1,8 @@
 import pytest
 import torch
 
-from tinydiffusion.metrics.features import FeatureBank
-from tinydiffusion.metrics.fid import FeatureStats
+from noisette.metrics.features import FeatureBank
+from noisette.metrics.fid import FeatureStats
 
 
 def features(n, dim=6, seed=0):

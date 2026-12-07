@@ -9,12 +9,12 @@ import dataclasses
 import pytest
 import torch
 
-from tinydiffusion.data.datasets import dataset_spec
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.training.distributed import Distributed
-from tinydiffusion.training.model import build_model
-from tinydiffusion.training.plan import describe_plan
-from tinydiffusion.training.setup import parameter_sets, resolve_precision
+from noisette.data.datasets import dataset_spec
+from noisette.training.config import TrainConfig
+from noisette.training.distributed import Distributed
+from noisette.training.model import build_model
+from noisette.training.plan import describe_plan
+from noisette.training.setup import parameter_sets, resolve_precision
 
 
 @pytest.fixture
@@ -56,7 +56,7 @@ def test_amp_is_off_on_a_cpu_however_loudly_the_config_asks(cfg, said):
 
 
 def test_bfloat16_falls_back_to_fp16_where_the_gpu_only_emulates_it(cfg, monkeypatch, said):
-    monkeypatch.setattr("tinydiffusion.training.setup.bf16_supported", lambda: False)
+    monkeypatch.setattr("noisette.training.setup.bf16_supported", lambda: False)
     real_device = torch.device
     monkeypatch.setattr(torch, "device", lambda _: real_device("cuda"))
 
@@ -70,7 +70,7 @@ def test_bfloat16_falls_back_to_fp16_where_the_gpu_only_emulates_it(cfg, monkeyp
 
 
 def test_bfloat16_survives_where_the_gpu_runs_it(cfg, monkeypatch, said):
-    monkeypatch.setattr("tinydiffusion.training.setup.bf16_supported", lambda: True)
+    monkeypatch.setattr("noisette.training.setup.bf16_supported", lambda: True)
     real_device = torch.device
     monkeypatch.setattr(torch, "device", lambda _: real_device("cuda"))
 

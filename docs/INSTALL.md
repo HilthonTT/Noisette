@@ -75,7 +75,7 @@ widens sharply for `configs/mnist.toml`, which is ~40x more compute per step.
 
 ## Run something
 
-This is a `src/` layout, so `python src/tinydiffusion/cli/commands.py` does **not**
+This is a `src/` layout, so `python src/noisette/cli/commands.py` does **not**
 work — it puts that file's own directory on `sys.path` rather than `src/`. Use
 the wrappers, which find the environment the package is installed in and hand
 off to it:
@@ -95,7 +95,7 @@ committing to a real one. `configs/mnist.toml` is the real run.
 ## Installing from PyPI
 
 ```bash
-pip install tinydiffusion                 # add [server], [plots], [tracking] or [tui] as needed
+pip install noisette                 # add [server], [plots], [tracking] or [tui] as needed
 ```
 
 The wheel holds the package and nothing else: **`configs/` is not part of it.**
@@ -299,12 +299,12 @@ Remove-Item -Recurse -Force .venv
 uv sync --all-extras --dev
 ```
 
-### `ModuleNotFoundError: No module named 'tinydiffusion'`
+### `ModuleNotFoundError: No module named 'noisette'`
 
-You ran `python src/tinydiffusion/cli/commands.py`. Use `./scripts/run.sh` or `.\scripts\run.ps1`, or
-`uv run --no-sync tinydiffusion ...`.
+You ran `python src/noisette/cli/commands.py`. Use `./scripts/run.sh` or `.\scripts\run.ps1`, or
+`uv run --no-sync noisette ...`.
 
-### `run.ps1: tinydiffusion is not installed in ...`
+### `run.ps1: noisette is not installed in ...`
 
 The wrapper found a Python without the package. Run `uv sync --all-extras
 --dev`, or point it at the right interpreter with `$env:PYTHON`.

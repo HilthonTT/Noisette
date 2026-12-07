@@ -4,20 +4,20 @@ import pytest
 import torch
 import torch.nn as nn
 
-from tinydiffusion.diffusion.ddim import ddim_sample
-from tinydiffusion.diffusion.ddpm import DDPM
-from tinydiffusion.diffusion.gaussian_diffusion import (
+from noisette.diffusion.ddim import ddim_sample
+from noisette.diffusion.ddpm import DDPM
+from noisette.diffusion.gaussian_diffusion import (
     GaussianDiffusion,
     LossType,
     ModelMeanType,
     ModelVarType,
 )
-from tinydiffusion.diffusion.schedules import linear_beta_schedule
-from tinydiffusion.training.artifacts import save_samples
-from tinydiffusion.training.checkpoints import restore_checkpoint, save_checkpoint
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.training.ema import EMA
-from tinydiffusion.training.model import build_model
+from noisette.diffusion.schedules import linear_beta_schedule
+from noisette.training.artifacts import save_samples
+from noisette.training.checkpoints import restore_checkpoint, save_checkpoint
+from noisette.training.config import TrainConfig
+from noisette.training.ema import EMA
+from noisette.training.model import build_model
 
 T = 20
 SHAPE = (2, 1, 8, 8)

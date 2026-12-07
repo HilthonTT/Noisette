@@ -2,12 +2,12 @@ import pytest
 import torch
 import torch.nn as nn
 
-from tinydiffusion.diffusion.ddim import ddim_sample, uniform_timesteps
-from tinydiffusion.diffusion.ddpm import DDPM
-from tinydiffusion.diffusion.gaussian_diffusion import GaussianDiffusion, ModelMeanType
-from tinydiffusion.diffusion.plms import PLMS_COEFFICIENTS, plms_sample
-from tinydiffusion.diffusion.samplers import get_sampler
-from tinydiffusion.diffusion.schedules import linear_beta_schedule
+from noisette.diffusion.ddim import ddim_sample, uniform_timesteps
+from noisette.diffusion.ddpm import DDPM
+from noisette.diffusion.gaussian_diffusion import GaussianDiffusion, ModelMeanType
+from noisette.diffusion.plms import PLMS_COEFFICIENTS, plms_sample
+from noisette.diffusion.samplers import get_sampler
+from noisette.diffusion.schedules import linear_beta_schedule
 
 T = 100
 SIZE = (1, 4, 4)

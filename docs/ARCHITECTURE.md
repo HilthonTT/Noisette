@@ -1,6 +1,6 @@
 # Architecture
 
-How TinyDiffusion is put together, and why each piece is where it is. For
+How Noisette is put together, and why each piece is where it is. For
 running it, see [USAGE.md](../USAGE.md); for installing it, see
 [INSTALL.md](INSTALL.md).
 
@@ -149,7 +149,7 @@ and sampling both draw from the EMA weights.
 and does nothing at all when one does not:
 
 ```bash
-torchrun --nproc_per_node=4 -m tinydiffusion train --config configs/mnist.toml
+torchrun --nproc_per_node=4 -m noisette train --config configs/mnist.toml
 ```
 
 Each GPU gets a complete copy of the network and a disjoint shard of each

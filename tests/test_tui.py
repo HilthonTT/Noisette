@@ -4,20 +4,20 @@ from pathlib import Path
 
 import pytest
 
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.training.observer import BatchProgress, TrainObserver, TrainPlan
-from tinydiffusion.tui.preview import HALF_BLOCK, half_block_rows
+from noisette.training.config import TrainConfig
+from noisette.training.observer import BatchProgress, TrainObserver, TrainPlan
+from noisette.tui.preview import HALF_BLOCK, half_block_rows
 
 pytest.importorskip("textual", reason="needs the 'tui' extra")
 
-from tinydiffusion.tui.app import (
+from noisette.tui.app import (
     LossChart,
+    NoisetteApp,
     QuartileBars,
     SamplePreview,
     Series,
     StatTile,
     StatusBar,
-    TinyDiffusionApp,
     TrainingEnded,
     TuiObserver,
     duration,
@@ -25,14 +25,14 @@ from tinydiffusion.tui.app import (
     run_eta,
     two_columns,
 )
-from tinydiffusion.tui.screens import HelpScreen, ThemeScreen
-from tinydiffusion.tui.themes import (
+from noisette.tui.screens import HelpScreen, ThemeScreen
+from noisette.tui.themes import (
     CUSTOM_THEMES,
     DEFAULT_THEME,
     load_preferred_theme,
     save_preferred_theme,
 )
-from tinydiffusion.tui.widgets import resolve_colour
+from noisette.tui.widgets import resolve_colour
 
 
 @pytest.fixture(autouse=True)
@@ -43,7 +43,7 @@ def config_dir(tmp_path, monkeypatch):
     suite that reached into a real home would both leak into it and be steered
     by whatever was already there.
     """
-    monkeypatch.setenv("TINYDIFFUSION_CONFIG_DIR", str(tmp_path / "config"))
+    monkeypatch.setenv("NOISETTE_CONFIG_DIR", str(tmp_path / "config"))
     return tmp_path / "config"
 
 
@@ -106,7 +106,7 @@ def test_durations_coarsen_as_they_grow(seconds, expected):
 
 
 def test_a_series_is_bounded():
-    from tinydiffusion.tui.app import MAX_POINTS
+    from noisette.tui.app import MAX_POINTS
 
     series = Series()
     for value in range(MAX_POINTS + 50):
@@ -273,7 +273,7 @@ def test_the_app_mounts_with_every_panel(cfg):
         assert len(app.query(StatTile)) == 5
         assert not app.running
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_the_plan_fills_in_the_run_panel(cfg):
@@ -288,7 +288,7 @@ def test_the_plan_fills_in_the_run_panel(cfg):
         assert "512 images" in rendered
         assert "mnist" in app.sub_title
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_an_unconditional_plan_says_so(cfg):
@@ -302,7 +302,7 @@ def test_an_unconditional_plan_says_so(cfg):
         assert "unconditional" in rendered
         assert "off" in rendered
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_progress_moves_the_bars_and_the_stats(cfg):
@@ -328,7 +328,7 @@ def test_progress_moves_the_bars_and_the_stats(cfg):
         assert "img/s" in stats
         assert "eta" in stats
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_epoch_metrics_reach_the_charts_and_the_quartiles(cfg):
@@ -365,7 +365,7 @@ def test_epoch_metrics_reach_the_charts_and_the_quartiles(cfg):
         assert "best val" in stats
         assert "lr" in stats
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_an_epoch_that_logged_no_quartiles_leaves_the_bars_alone(cfg):
@@ -376,7 +376,7 @@ def test_an_epoch_that_logged_no_quartiles_leaves_the_bars_alone(cfg):
         await pilot.pause()
         assert text_of(app.query_one(QuartileBars)) == before
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_a_sample_grid_is_drawn_as_half_blocks(cfg, grid):
@@ -387,7 +387,7 @@ def test_a_sample_grid_is_drawn_as_half_blocks(cfg, grid):
         rendered = text_of(app.query_one("#preview"))
         assert HALF_BLOCK in rendered
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_a_grid_that_cannot_be_read_is_reported_not_raised(cfg, tmp_path):
@@ -400,7 +400,7 @@ def test_a_grid_that_cannot_be_read_is_reported_not_raised(cfg, tmp_path):
         await pilot.pause()
         assert "could not read" in text_of(app.query_one("#preview"))
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_a_run_message_is_not_read_as_markup(cfg):
@@ -409,7 +409,7 @@ def test_a_run_message_is_not_read_as_markup(cfg):
         app.apply_message("shape [4, 1, 16, 16] on /tmp/x")
         await pilot.pause()
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_stopping_when_nothing_runs_is_refused_not_crashed(cfg):
@@ -418,7 +418,7 @@ def test_stopping_when_nothing_runs_is_refused_not_crashed(cfg):
         await pilot.press("x")
         assert not app.running
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_the_log_pane_toggles(cfg):
@@ -431,7 +431,7 @@ def test_the_log_pane_toggles(cfg):
         await pilot.press("l")
         assert panel.display
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_the_theme_cycles_both_ways_and_is_remembered(cfg):
@@ -444,7 +444,7 @@ def test_the_theme_cycles_both_ways_and_is_remembered(cfg):
         await pilot.press("D")
         assert app.theme == first
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_the_dashboard_opens_in_the_theme_last_chosen(cfg):
@@ -453,7 +453,7 @@ def test_the_dashboard_opens_in_the_theme_last_chosen(cfg):
     async def steps(pilot):
         assert pilot.app.theme == "gruvbox"
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_a_remembered_theme_that_no_longer_exists_falls_back(cfg):
@@ -462,7 +462,7 @@ def test_a_remembered_theme_that_no_longer_exists_falls_back(cfg):
     async def steps(pilot):
         assert pilot.app.theme == DEFAULT_THEME
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_every_custom_theme_is_registered(cfg):
@@ -470,7 +470,7 @@ def test_every_custom_theme_is_registered(cfg):
         for theme in CUSTOM_THEMES:
             assert theme.name in pilot.app.available_themes
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_the_theme_picker_previews_and_can_be_cancelled(cfg):
@@ -487,7 +487,7 @@ def test_the_theme_picker_previews_and_can_be_cancelled(cfg):
         await pilot.pause()
         assert app.theme == before
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_the_theme_picker_keeps_what_was_selected(cfg):
@@ -501,7 +501,7 @@ def test_the_theme_picker_keeps_what_was_selected(cfg):
         assert not isinstance(app.screen, ThemeScreen)
         assert load_preferred_theme() == app.theme
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_the_help_lists_the_keys(cfg):
@@ -514,7 +514,7 @@ def test_the_help_lists_the_keys(cfg):
         await pilot.pause()
         assert not isinstance(app.screen, HelpScreen)
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_focus_mode_clears_the_screen_of_all_but_the_charts(cfg):
@@ -528,7 +528,7 @@ def test_focus_mode_clears_the_screen_of_all_but_the_charts(cfg):
         await pilot.pause()
         assert app.query_one("#sidebar").display
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_the_log_can_be_emptied(cfg):
@@ -539,7 +539,7 @@ def test_the_log_can_be_emptied(cfg):
         await pilot.pause()
         assert not app.query_one("#log").lines
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_the_status_bar_follows_the_run(cfg):
@@ -555,7 +555,7 @@ def test_the_status_bar_follows_the_run(cfg):
         await pilot.pause()
         assert status.state == "done"
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_a_failed_run_says_so_in_the_status_bar(cfg):
@@ -566,12 +566,12 @@ def test_a_failed_run_says_so_in_the_status_bar(cfg):
         await pilot.pause()
         assert app.query_one(StatusBar).state == "failed"
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_a_narrow_terminal_drops_the_tiles_rather_than_squashing_them(cfg):
     async def go():
-        app = TinyDiffusionApp(cfg)
+        app = NoisetteApp(cfg)
         async with app.run_test(size=(80, 30)) as pilot:
             await pilot.pause()
             assert not app.query_one("#tiles").display
@@ -582,7 +582,7 @@ def test_a_narrow_terminal_drops_the_tiles_rather_than_squashing_them(cfg):
 
 def test_a_very_narrow_terminal_gives_the_room_to_the_charts(cfg):
     async def go():
-        app = TinyDiffusionApp(cfg)
+        app = NoisetteApp(cfg)
         async with app.run_test(size=(60, 24)) as pilot:
             await pilot.pause()
             assert not app.query_one("#sidebar").display
@@ -594,7 +594,7 @@ def test_a_very_narrow_terminal_gives_the_room_to_the_charts(cfg):
 def test_a_failing_run_is_reported_rather_than_swallowed(cfg):
     async def steps(pilot):
         app = pilot.app
-        from tinydiffusion.tui.app import TrainingEnded
+        from noisette.tui.app import TrainingEnded
 
         app.running = True
         app.post_message(TrainingEnded(RuntimeError("CUDA out of memory")))
@@ -603,7 +603,7 @@ def test_a_failing_run_is_reported_rather_than_swallowed(cfg):
         written = "\n".join(strip.text for strip in app.query_one("#log").lines)
         assert "CUDA out of memory" in written
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 @pytest.fixture
@@ -613,7 +613,7 @@ def no_training(monkeypatch):
     Everything below is about what the dashboard does around a run, and a real
     worker would download MNIST to find out.
     """
-    monkeypatch.setattr(TinyDiffusionApp, "train_worker", lambda self: None)
+    monkeypatch.setattr(NoisetteApp, "train_worker", lambda self: None)
 
 
 def test_restarting_an_idle_dashboard_simply_starts(cfg, no_training):
@@ -621,7 +621,7 @@ def test_restarting_an_idle_dashboard_simply_starts(cfg, no_training):
         await pilot.press("r")
         assert pilot.app.running
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_restarting_a_running_dashboard_waits_for_the_worker_to_leave(cfg, no_training):
@@ -637,7 +637,7 @@ def test_restarting_a_running_dashboard_waits_for_the_worker_to_leave(cfg, no_tr
         await pilot.pause()
         assert app.running
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_a_failed_run_is_not_restarted(cfg, no_training):
@@ -649,7 +649,7 @@ def test_a_failed_run_is_not_restarted(cfg, no_training):
         await pilot.pause()
         assert not app.running
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_a_screenshot_lands_beside_the_run(cfg):
@@ -658,7 +658,7 @@ def test_a_screenshot_lands_beside_the_run(cfg):
         await pilot.pause()
         assert list(cfg.log_dir.glob("*.svg"))
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_a_plain_colour_comes_back_as_itself():
@@ -725,7 +725,7 @@ def test_every_theme_renders_every_widget(cfg, grid):
             assert text_of(app.query_one(QuartileBars))
             assert text_of(app.query_one("#status-bar"))
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_the_theme_picker_survives_being_scrolled_through(cfg):
@@ -739,7 +739,7 @@ def test_the_theme_picker_survives_being_scrolled_through(cfg):
         await pilot.press("escape")
         await pilot.pause()
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_a_fresh_start_forgets_the_previous_run(cfg):
@@ -760,7 +760,7 @@ def test_a_fresh_start_forgets_the_previous_run(cfg):
         assert text_of(app.query_one("#tile-val")).strip().endswith("-")
         assert "waiting" in text_of(app.query_one(QuartileBars))
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_quitting_a_live_run_stops_it_first(cfg):
@@ -787,7 +787,7 @@ def test_quitting_a_live_run_stops_it_first(cfg):
         await pilot.pause()
         assert exits == [True]
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)
 
 
 def test_elapsed_freezes_when_the_run_ends(cfg):
@@ -802,4 +802,4 @@ def test_elapsed_freezes_when_the_run_ends(cfg):
         await pilot.pause(0.05)
         assert app.elapsed_seconds() == frozen
 
-    drive(TinyDiffusionApp(cfg), steps)
+    drive(NoisetteApp(cfg), steps)

@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from tinydiffusion.utils.device import bf16_supported, describe_device, resolve_device
+from noisette.utils.device import bf16_supported, describe_device, resolve_device
 
 
 def test_none_follows_availability():

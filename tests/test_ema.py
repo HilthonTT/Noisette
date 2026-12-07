@@ -4,7 +4,7 @@ import pytest
 import torch
 import torch.nn as nn
 
-from tinydiffusion.training.ema import EMA
+from noisette.training.ema import EMA
 
 
 def _net():

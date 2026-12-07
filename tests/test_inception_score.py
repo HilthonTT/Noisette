@@ -3,7 +3,7 @@ import math
 import pytest
 import torch
 
-from tinydiffusion.metrics.inception_score import (
+from noisette.metrics.inception_score import (
     DEFAULT_IS_SPLITS,
     inception_score_from_probs,
 )

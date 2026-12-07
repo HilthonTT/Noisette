@@ -3,7 +3,7 @@ import torch
 from PIL import Image
 from torch.utils.data import RandomSampler
 
-from tinydiffusion.data import (
+from noisette.data import (
     DATASETS,
     FOLDER_DATASET,
     dataset_names,
@@ -12,7 +12,7 @@ from tinydiffusion.data import (
     image_transform,
     quantize,
 )
-from tinydiffusion.data import datasets as datasets_module
+from noisette.data import datasets as datasets_module
 
 MNIST = dataset_spec("mnist")
 CIFAR = dataset_spec("cifar10")

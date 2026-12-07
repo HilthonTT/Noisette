@@ -2,16 +2,16 @@ import pytest
 import torch
 import torch.nn as nn
 
-from tinydiffusion.diffusion.gaussian_diffusion import (
+from noisette.diffusion.gaussian_diffusion import (
     GaussianDiffusion,
     LossType,
     LossWeighting,
     ModelMeanType,
     ModelVarType,
 )
-from tinydiffusion.diffusion.schedules import linear_beta_schedule
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.training.model import build_model
+from noisette.diffusion.schedules import linear_beta_schedule
+from noisette.training.config import TrainConfig
+from noisette.training.model import build_model
 
 T = 20
 GAMMA = 5.0

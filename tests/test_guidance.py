@@ -2,7 +2,7 @@ import pytest
 import torch
 import torch.nn as nn
 
-from tinydiffusion.diffusion.guidance import (
+from noisette.diffusion.guidance import (
     ClassifierFreeGuidance,
     Conditioned,
     conditioned,

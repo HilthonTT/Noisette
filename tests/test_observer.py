@@ -3,11 +3,11 @@ import dataclasses
 import pytest
 import torch
 
-from tinydiffusion.training import train as train_module
-from tinydiffusion.training.checkpoints import INTERRUPTED_CHECKPOINT
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.training.interrupt import TrainingCancelled
-from tinydiffusion.training.observer import BatchProgress, TrainObserver, TrainPlan
+from noisette.training import train as train_module
+from noisette.training.checkpoints import INTERRUPTED_CHECKPOINT
+from noisette.training.config import TrainConfig
+from noisette.training.interrupt import TrainingCancelled
+from noisette.training.observer import BatchProgress, TrainObserver, TrainPlan
 
 
 class Recorder:

@@ -3,11 +3,11 @@ import dataclasses
 import pytest
 import torch
 
-from tinydiffusion.interpolation import interpolate_from_checkpoint, latent_walk, slerp
-from tinydiffusion.training.checkpoints import save_checkpoint
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.training.ema import EMA
-from tinydiffusion.training.model import build_model
+from noisette.interpolation import interpolate_from_checkpoint, latent_walk, slerp
+from noisette.training.checkpoints import save_checkpoint
+from noisette.training.config import TrainConfig
+from noisette.training.ema import EMA
+from noisette.training.model import build_model
 
 TINY = TrainConfig(
     image_size=8,

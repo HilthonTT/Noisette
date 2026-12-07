@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="TinyDiffusion" width="480">
+  <img src="docs/logo.svg" alt="Noisette" width="480">
 </p>
 
-# TinyDiffusion
+# Noisette
 
 [![CI](https://github.com/HilthonTT/TinyDiffusion/actions/workflows/ci.yml/badge.svg)](https://github.com/HilthonTT/TinyDiffusion/actions/workflows/ci.yml)
 [![Python 3.14](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/downloads/)
@@ -37,7 +37,7 @@ uv sync --all-extras --dev              # creates .venv/ (~3.5 GB with CUDA)
 
 On Windows use `.\scripts\run.ps1` in place of `./scripts/run.sh`. The wrappers
 find an interpreter that has the package installed and forward the rest to the
-CLI — `python src/tinydiffusion/cli/commands.py` does not work in a `src/` layout.
+CLI — `python src/noisette/cli/commands.py` does not work in a `src/` layout.
 
 `configs/smoke.toml` is a deliberately tiny run for checking the pipeline end to
 end (~28 s per epoch on an RTX 5060, ~3.5 min on a CPU). The real run is

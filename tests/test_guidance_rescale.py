@@ -2,13 +2,13 @@ import pytest
 import torch
 import torch.nn as nn
 
-from tinydiffusion.diffusion.guidance import (
+from noisette.diffusion.guidance import (
     ClassifierFreeGuidance,
     Conditioned,
     conditioned,
     rescale_guided,
 )
-from tinydiffusion.training.config import TrainConfig
+from noisette.training.config import TrainConfig
 
 NUM_CLASSES = 4
 NULL = NUM_CLASSES

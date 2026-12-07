@@ -178,7 +178,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   anything downstream of a generated set wants the files.
 
 - Multi-GPU training, over `torch.distributed`. One process per GPU, launched
-  by `torchrun --nproc_per_node=N -m tinydiffusion train ...`: every rank holds
+  by `torchrun --nproc_per_node=N -m noisette train ...`: every rank holds
   a complete copy of the network and draws a disjoint shard of each epoch, and
   `DistributedDataParallel` averages the gradients during the backward pass, so
   an epoch is still one pass over the dataset rather than N passes over all of
@@ -186,7 +186,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `WORLD_SIZE` and `LOCAL_RANK`, and their absence is what an ordinary
   single-process run looks like, so the path every existing test takes is
   untouched. `--nproc_per_node=1` is deliberately not a group.
-  The new `tinydiffusion.training.distributed` holds the whole of it: the
+  The new `noisette.training.distributed` holds the whole of it: the
   process-group lifecycle, the rank facts, and the four collectives the loop
   needs. On one process a `Distributed` is rank 0 of 1, every `is_main` guard
   is true and every collective returns its argument untouched, which is what
@@ -219,7 +219,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   any scaling figure are unmeasured — the machine behind this has one GPU — and
   USAGE.md says so where it documents the feature.
 
-- `python -m tinydiffusion`, running the same CLI as the console script. It
+- `python -m noisette`, running the same CLI as the console script. It
   exists because a launcher that starts the processes itself needs a module to
   hand them rather than a script on the PATH, which is what the `torchrun`
   invocation above uses.
@@ -227,7 +227,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `RESULTS.md`: what the shipped configs actually score, with the exact
   commands, the checkpoint, the hardware and the run length behind each number.
 
-- `tinydiffusion tui`, a terminal dashboard that trains the model and shows it
+- `noisette tui`, a terminal dashboard that trains the model and shows it
   happening: the resolved plan, epoch and batch progress with an ETA,
   throughput, sparklines of train and validation loss, the loss split by
   timestep quartile as four bars on one scale, and each epoch's sample grid
@@ -242,7 +242,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `interrupted.pt` for `--resume`. Training runs on a worker thread and the
   display on the event loop; batch updates are throttled, so a slow terminal
   cannot stall the run.
-- `tinydiffusion.training.observer`, the seam the dashboard hangs on:
+- `noisette.training.observer`, the seam the dashboard hangs on:
   `TrainObserver`, `TrainPlan` and `BatchProgress`. Passing an observer to
   `train` redirects the lines it would have printed, replaces the tqdm bar, and
   lets the watcher stop the run; passing nothing leaves all three exactly as
@@ -318,7 +318,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   one — so a bad score splits into "not realistic" and "does not cover".
   Guidance moves them in opposite directions, which is the clearest reading
   either number gives. `--neighbours` sets the k the manifolds are built from.
-- `tinydiffusion.metrics.features.FeatureBank`, the accumulator those two need:
+- `noisette.metrics.features.FeatureBank`, the accumulator those two need:
   the feature vectors kept rather than folded into moments as they go by. Its
   moments are formed on demand, so a score that only wants a FID never pays for
   them and neither does a bank restored from cache. Memory is linear in the
@@ -352,7 +352,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `fid`, the sample server and the per-epoch training grids. `uniform` remains
   the default, since the two are hard to tell apart above about 50 steps.
 - A disk cache for the reference half of a FID score
-  (`tinydiffusion.metrics.cache`). The real images' features depend on the
+  (`noisette.metrics.cache`). The real images' features depend on the
   dataset, split, resolution and image count and on nothing else — not the
   checkpoint, not any sampling setting — so sweeping `--guidance` over five
   values was pushing 50,000 real images through Inception-v3 to compute one
@@ -419,12 +419,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   in whatever space the network predicts in; the logged per-quartile losses
   stay unweighted, so they remain comparable across buckets and runs.
 - Importance-sampled timesteps (`timestep_sampler = "loss_second_moment"`,
-  Nichol & Dhariwal 2021) in `tinydiffusion.diffusion.timesteps`: a ten-deep
+  Nichol & Dhariwal 2021) in `noisette.diffusion.timesteps`: a ten-deep
   per-timestep loss history, a proposal proportional to its RMS, and matching
   `1/(T*p)` weights so the estimator stays unbiased. Mainly for the variational
   objectives, whose per-timestep terms differ by orders of magnitude.
-- DPM-Solver++(2M) sampling (`tinydiffusion.diffusion.dpm_solver`, Lu et al.
-  2022) and a sampler registry (`tinydiffusion.diffusion.samplers`). The solver
+- DPM-Solver++(2M) sampling (`noisette.diffusion.dpm_solver`, Lu et al.
+  2022) and a sampler registry (`noisette.diffusion.samplers`). The solver
   integrates the linear part of the probability-flow ODE in closed form and
   reuses the previous step's network evaluation for the second-order term, so a
   step costs what a DDIM step costs and 15-20 of them land where 50 DDIM steps
@@ -434,8 +434,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Project scaffolding: `src/` layout, uv-managed environment, ruff, mypy, pytest.
 - GitHub Actions CI (lint, type-check, test matrix, build) and release workflow.
 - Dependabot for `uv` and `github-actions`.
-- `tinydiffusion` CLI skeleton with `train` and `sample` subcommands.
-- Metric tracking (`tinydiffusion.utils.tracking`): a per-epoch console table,
+- `noisette` CLI skeleton with `train` and `sample` subcommands.
+- Metric tracking (`noisette.utils.tracking`): a per-epoch console table,
   `metrics.jsonl`, and optional TensorBoard events via the `tracking` extra.
   Training logs loss, per-timestep-quartile loss, gradient norm, learning rate,
   EMA decay, AMP scale, skipped-step rate and throughput.
@@ -445,7 +445,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (Ho & Salimans 2022). `num_classes` gives the U-Net a label embedding with a
   reserved null token; `class_dropout` trains that token by replacing a
   fraction of labels with it; `guidance` extrapolates away from it at sample
-  time. `tinydiffusion.diffusion.guidance` packages both as wrappers over the
+  time. `noisette.diffusion.guidance` packages both as wrappers over the
   network, so no process or sampler needed changing. Both shipped configs
   train on MNIST's ten digits.
 - `--labels` and `--guidance` on `sample`, for generating a chosen digit and
@@ -453,7 +453,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   class per column, and the per-epoch training grids now generate on the real
   strip's own labels, pairing each generated digit with a real one of the same
   class.
-- FID (`tinydiffusion.metrics`) and a `fid` subcommand. `FeatureStats`
+- FID (`noisette.metrics`) and a `fid` subcommand. `FeatureStats`
   accumulates the mean and covariance of Inception-v3 activations in a single
   pass, so the score covers more images than fit in memory; `compute_fid`
   evaluates the distance through a symmetric matrix square root rather than the
@@ -461,7 +461,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   stable on the singular covariances that small sample counts produce. The
   report flags when either side has too few images for the score to be
   comparable.
-- An HTTP sampling server (`tinydiffusion.server`) and a `serve` subcommand,
+- An HTTP sampling server (`noisette.server`) and a `serve` subcommand,
   behind the optional `server` extra. `POST /api/sample` runs the DDIM chain on
   a checkpoint loaded once at startup and returns a URL for the grid;
   `GET /api/status` reports what is loaded and what the request defaults are.
@@ -476,7 +476,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `DDPM.loss_terms`, which returns the per-image loss and its timesteps
   alongside the scalar, and `EMA.current_decay`.
 - `-V` as a short alias for `--version`.
-- Per-epoch held-out validation (`tinydiffusion.training.validation`), scoring
+- Per-epoch held-out validation (`noisette.training.validation`), scoring
   the EMA weights on a fixed slice of the test split at a pinned timestep grid
   with pinned noise, so `val/loss` moves only with the weights. Configured by
   `val_every`, `val_steps` and `val_batches`, and logged as `val/loss` and
@@ -499,7 +499,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   off for the run.
 - `generator` on the dataloader, and `train_mnist.epoch_seed`, which derives
   one epoch's shuffle seed from the run seed and the epoch index.
-- A dataset registry (`tinydiffusion.data.datasets`) and a `dataset` config
+- A dataset registry (`noisette.data.datasets`) and a `dataset` config
   field, with a matching `--dataset` on `train`. `DatasetSpec` carries the
   channel count, native size, label space and whether a horizontal flip
   preserves the label; MNIST, Fashion-MNIST and CIFAR-10 ship registered, and
@@ -589,7 +589,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   cache format is bumped, so cached spatial statistics from the wrong layer are
   recomputed rather than reused.
 - The wrapper scripts work again. `scripts/run.sh` and `run.ps1` — and so every
-  script under `scripts/` — launch `python -m tinydiffusion.cli`, which stopped
+  script under `scripts/` — launch `python -m noisette.cli`, which stopped
   working when `cli` became a package with no `__main__.py`. A test now runs
   both `-m` entry points.
 - Ctrl+C during a `sweep` stops the sweep instead of marking the interrupted
@@ -597,7 +597,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   return exactly like a finished one, so the sweep wrote `.sweep-done` for the
   half-trained point — skipped by every later `--skip-existing` — and moved on
   to the next. `train()` now raises `TrainingCancelled`, a `KeyboardInterrupt`,
-  once its checkpoint is saved; `tinydiffusion train` exits 130 for it, and the
+  once its checkpoint is saved; `noisette train` exits 130 for it, and the
   TUI treats it as a normal stop.
 - Gradient accumulation under DDP no longer all-reduces every micro-batch. Only
   the backward was inside `no_sync()`, but DDP arms the reducer in the forward,
@@ -762,7 +762,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   eight-row chart is thirty-two pixels tall — enough to see a validation curve
   stop following the training curve down, which two sparklines each normalised
   to their own range structurally cannot show. The arithmetic lives in the new
-  `tinydiffusion.tui.chart`, which imports neither Textual nor Rich for the
+  `noisette.tui.chart`, which imports neither Textual nor Rich for the
   same reason `tui.preview` does not: it returns characters and series indices
   rather than markup, so it is testable on an install with neither.
 - The screen itself is new: a status line that says at a glance whether the run
@@ -771,17 +771,17 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   headings are drawn into their borders rather than costing a row apiece; and a
   layout that follows the terminal, dropping the tiles below about 100 columns
   and the sidebar below about 72 rather than clipping either. The widgets moved
-  out of `tui.app` into `tinydiffusion.tui.widgets`, which renders and decides
+  out of `tui.app` into `noisette.tui.widgets`, which renders and decides
   nothing, leaving the app to own what the numbers mean.
 - Thirty-odd themes where there were two. Ten are written for this dashboard —
-  `tinydiffusion` and `tinydiffusion-light`, `latent`, `ember`, `mint`,
+  `noisette` and `noisette-light`, `latent`, `ember`, `mint`,
   `oceanic`, `synthwave`, `noir`, `paper`, `arctic` — and every theme Textual
   ships sits in the same cycle beside them. `t` opens a picker that applies
   each theme as the highlight moves, since a name alone says nothing about how
   a chart will look in it; `d` and `D` walk the list a keypress at a time. The
   colours reach the charts, the bars and the tiles rather than only the
-  borders. The choice is remembered in `~/.config/tinydiffusion/tui.json` —
-  moved by `TINYDIFFUSION_CONFIG_DIR` or `XDG_CONFIG_HOME` — and an unreadable
+  borders. The choice is remembered in `~/.config/noisette/tui.json` —
+  moved by `NOISETTE_CONFIG_DIR` or `XDG_CONFIG_HOME` — and an unreadable
   one means the default rather than an error in front of a training run.
 - New keys, and a `?` screen listing all of them: `r` restarts (stop, then
   start again once the worker has left), `f` is a focus mode that gives the
@@ -842,7 +842,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   quotes is the one the loop prints today. Also: its table of contents linked
   to an anchor that no longer existed, and CONTRIBUTING.md's release steps
   pointed at a `version` field in `pyproject.toml` that has been dynamic since
-  the number moved to `src/tinydiffusion/version.py`.
+  the number moved to `src/noisette/version.py`.
 - The test suite no longer fails on an install without the `server` extra.
   `tests/test_server.py` imported FastAPI at module scope and broke collection
   outright, and one CLI test patched a module that does the same — so the
@@ -991,7 +991,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   built-in defaults, which refused every checkpoint not trained on them by way
   of a mismatch report about settings the user never asked to change. Passing
   `--config` still wins, and the individual flags still override either.
-- `tinydiffusion.training.train_mnist` is split up, and the MNIST in its name is
+- `noisette.training.train_mnist` is split up, and the MNIST in its name is
   gone now that the loop trains whatever `DATASETS` holds:
   `train_mnist.train_mnist` is `training.train.train`, `build_model` is
   `training.model.build_model`, the checkpoint functions and their constants are
@@ -1000,7 +1000,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   imported a training loop to do so; they now reach the builder and the
   checkpoint I/O without it. Importing the old module still works and warns; it
   goes in 0.3.0.
-- `tinydiffusion.data.mnist` is now `tinydiffusion.data.datasets`, and its
+- `noisette.data.mnist` is now `noisette.data.datasets`, and its
   MNIST-specific names are general: `MNIST_CHANNELS` is `DatasetSpec.channels`,
   `mnist_transform`/`mnist_dataset`/`mnist_dataloader` are
   `image_transform`/`image_dataset`/`image_dataloader` and take a spec.
@@ -1041,9 +1041,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The server sweeps rendered PNGs it has issued once they pass `image_ttl` or
   fall outside `keep_images`. Nothing deleted them before, so a long-lived
   server grew its image directory without bound.
-- `evaluation.eval_timesteps` moved to `tinydiffusion.training.validation`,
+- `evaluation.eval_timesteps` moved to `noisette.training.validation`,
   shared with the in-loop validation; it is still importable from
-  `tinydiffusion.evaluation`.
+  `noisette.evaluation`.
 - `sampling._grid_width` is now public as `sampling.grid_width`, since the
   server needs the same grid layout the CLI produces.
 - `DDPM.forward` and `DDPM.loss_terms` take a `model` argument, matching
@@ -1052,7 +1052,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Conditional and unconditional checkpoints are not interchangeable: the label
   embedding is part of the state dict, so `--resume` cannot carry a run across
   a change to `num_classes`.
-- The package version is read from `src/tinydiffusion/version.py`, which
+- The package version is read from `src/noisette/version.py`, which
   `pyproject.toml` now builds the distribution version from — so a source
   checkout and an installed wheel report the same string.
 

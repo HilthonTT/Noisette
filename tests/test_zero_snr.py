@@ -3,7 +3,7 @@ import math
 import pytest
 import torch
 
-from tinydiffusion.diffusion.schedules import (
+from noisette.diffusion.schedules import (
     cosine_beta_schedule,
     ddpm_schedules,
     enforce_zero_terminal_snr,

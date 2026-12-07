@@ -12,7 +12,7 @@ find_python() {
     for candidate in "$@"; do
         [[ -n "$candidate" ]] || continue
         "$candidate" -c 'pass' >/dev/null 2>&1 || continue
-        if "$candidate" -c 'import tinydiffusion' >/dev/null 2>&1; then
+        if "$candidate" -c 'import noisette' >/dev/null 2>&1; then
             python_bin="$candidate"
             return 0
         fi
@@ -48,7 +48,7 @@ if ! find_python "${candidates[@]}"; then
         echo "          rm -rf '$root/.venv'" >&2
         echo "          uv sync --all-extras --dev" >&2
     elif [[ -n "$runnable" ]]; then
-        echo "run.sh: tinydiffusion is not installed in $runnable" >&2
+        echo "run.sh: noisette is not installed in $runnable" >&2
         echo "        install it with:  uv sync --all-extras --dev" >&2
         echo "                     or:  $runnable -m pip install -e ." >&2
     else
@@ -69,4 +69,4 @@ if [[ $# -eq 0 ]]; then
     set -- --help
 fi
 
-exec "$python_bin" -m tinydiffusion.cli "$@"
+exec "$python_bin" -m noisette.cli "$@"

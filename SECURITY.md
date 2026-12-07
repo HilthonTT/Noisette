@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-TinyDiffusion is pre-1.0. Only the latest release on `main` receives fixes.
+Noisette is pre-1.0. Only the latest release on `main` receives fixes.
 
 ## Reporting a vulnerability
 

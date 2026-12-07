@@ -10,13 +10,13 @@ pytest.importorskip("fastapi", reason="needs the 'server' extra")
 
 from fastapi.testclient import TestClient
 
-from tinydiffusion.server import ServerConfig
-from tinydiffusion.server.app import create_app
-from tinydiffusion.server.service import SamplerService
-from tinydiffusion.training.checkpoints import save_checkpoint
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.training.ema import EMA
-from tinydiffusion.training.model import build_model
+from noisette.server import ServerConfig
+from noisette.server.app import create_app
+from noisette.server.service import SamplerService
+from noisette.training.checkpoints import save_checkpoint
+from noisette.training.config import TrainConfig
+from noisette.training.ema import EMA
+from noisette.training.model import build_model
 
 TINY = TrainConfig(
     image_size=8,
@@ -486,7 +486,7 @@ def test_the_sweep_spares_the_file_a_render_is_about_to_return(make_config):
 
 
 def test_a_declared_oversized_body_is_refused_unread(client):
-    from tinydiffusion.server.config import MAX_REQUEST_BYTES
+    from noisette.server.config import MAX_REQUEST_BYTES
 
     r = client.post(
         "/api/sample",
@@ -498,7 +498,7 @@ def test_a_declared_oversized_body_is_refused_unread(client):
 
 def test_a_chunked_oversized_body_is_refused(client):
     """No Content-Length to check up front; the body is counted as it arrives."""
-    from tinydiffusion.server.config import MAX_REQUEST_BYTES
+    from noisette.server.config import MAX_REQUEST_BYTES
 
     def chunks():
         for _ in range(MAX_REQUEST_BYTES // 1024 + 2):

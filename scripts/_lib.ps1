@@ -9,7 +9,7 @@ function Get-WrapperName {
             return (Split-Path -Leaf $frame.ScriptName)
         }
     }
-    return 'tinydiffusion'
+    return 'noisette'
 }
 
 function Stop-Wrapper {
@@ -65,7 +65,7 @@ function Resolve-RunPath {
     return $path
 }
 
-function Invoke-TinyDiffusion {
+function Invoke-Noisette {
     param([string[]]$Arguments)
 
     Push-Location $script:Root

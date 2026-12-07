@@ -1,8 +1,8 @@
 import pytest
 import torch
 
-from tinydiffusion.models.blocks import ResBlock, SelfAttention
-from tinydiffusion.models.unet import UNet
+from noisette.models.blocks import ResBlock, SelfAttention
+from noisette.models.unet import UNet
 
 
 def build(image_size: int, channel_mult: tuple[int, ...], num_classes: int | None = None) -> UNet:

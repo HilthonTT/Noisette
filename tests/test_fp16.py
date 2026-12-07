@@ -4,15 +4,15 @@ import pytest
 import torch
 import torch.nn as nn
 
-from tinydiffusion.models.blocks import Float32GroupNorm, group_norm
-from tinydiffusion.models.unet import UNet
-from tinydiffusion.training import batches as batches_module
-from tinydiffusion.training import setup as train_setup
-from tinydiffusion.training import train as train_module
-from tinydiffusion.training.checkpoints import read_checkpoint
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.training.ema import EMA
-from tinydiffusion.utils.fp16 import (
+from noisette.models.blocks import Float32GroupNorm, group_norm
+from noisette.models.unet import UNet
+from noisette.training import batches as batches_module
+from noisette.training import setup as train_setup
+from noisette.training import train as train_module
+from noisette.training.checkpoints import read_checkpoint
+from noisette.training.config import TrainConfig
+from noisette.training.ema import EMA
+from noisette.utils.fp16 import (
     convert_module_to_f16,
     convert_module_to_f32,
     make_master_params,
@@ -355,7 +355,7 @@ def test_a_full_fp16_run_writes_an_ordinary_float32_checkpoint(fp16_cfg, fake_lo
 def test_a_full_fp16_run_scales_its_gradients(fp16_cfg, fake_loader):
     import json
 
-    from tinydiffusion.utils.tracking import METRICS_FILENAME
+    from noisette.utils.tracking import METRICS_FILENAME
 
     train_module.train(dataclasses.replace(fp16_cfg, device="cuda"))
 

@@ -1,8 +1,8 @@
 import pytest
 import torch
 
-from tinydiffusion.metrics.features import FeatureBank
-from tinydiffusion.metrics.kid import (
+from noisette.metrics.features import FeatureBank
+from noisette.metrics.kid import (
     DEFAULT_KID_SUBSET_SIZE,
     DEFAULT_KID_SUBSETS,
     _mmd2,

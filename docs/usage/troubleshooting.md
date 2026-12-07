@@ -6,7 +6,7 @@ Part of [Usage](../../USAGE.md).
 
 ## Troubleshooting
 
-**`ModuleNotFoundError: No module named 'tinydiffusion'`**
+**`ModuleNotFoundError: No module named 'noisette'`**
 The interpreter you used is not one the package was installed into. A second
 virtualenv in the repo is the usual culprit — `uv` manages `.venv` and nothing
 else, so an environment under any other name will not have the package however

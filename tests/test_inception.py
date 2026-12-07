@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from tinydiffusion.metrics.inception import (
+from noisette.metrics.inception import (
     INCEPTION_CLASSES,
     INCEPTION_DIM,
     INCEPTION_SIZE,

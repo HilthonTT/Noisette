@@ -1,13 +1,13 @@
 """The braille line chart, which is arithmetic and therefore testable alone.
 
-:mod:`tinydiffusion.tui.chart` imports neither Textual nor Rich, so none of
+:mod:`noisette.tui.chart` imports neither Textual nor Rich, so none of
 this needs the ``tui`` extra — which is the point of keeping it separate from
 the widget that colours it in.
 """
 
 import pytest
 
-from tinydiffusion.tui.chart import (
+from noisette.tui.chart import (
     BLANK,
     braille_cells,
     format_tick,

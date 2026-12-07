@@ -2,18 +2,18 @@ import pytest
 import torch
 import torch.nn as nn
 
-from tinydiffusion.diffusion.gaussian_diffusion import (
+from noisette.diffusion.gaussian_diffusion import (
     GaussianDiffusion,
     LossWeighting,
     ModelMeanType,
 )
-from tinydiffusion.diffusion.schedules import (
+from noisette.diffusion.schedules import (
     cosine_beta_schedule,
     enforce_zero_terminal_snr,
     linear_beta_schedule,
 )
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.training.model import build_model
+from noisette.training.config import TrainConfig
+from noisette.training.model import build_model
 
 T = 20
 SHAPE = (2, 1, 8, 8)

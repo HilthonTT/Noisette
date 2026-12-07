@@ -5,13 +5,13 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from tinydiffusion.metrics import evaluate
-from tinydiffusion.metrics.evaluate import FidResult, accumulate_features, fid_for_checkpoint
-from tinydiffusion.metrics.fid import FeatureStats
-from tinydiffusion.training.checkpoints import save_checkpoint
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.training.ema import EMA
-from tinydiffusion.training.model import build_model
+from noisette.metrics import evaluate
+from noisette.metrics.evaluate import FidResult, accumulate_features, fid_for_checkpoint
+from noisette.metrics.fid import FeatureStats
+from noisette.training.checkpoints import save_checkpoint
+from noisette.training.config import TrainConfig
+from noisette.training.ema import EMA
+from noisette.training.model import build_model
 
 TINY = TrainConfig(
     image_size=8,
@@ -115,7 +115,7 @@ def test_accumulate_features_reuses_a_given_accumulator(extractor):
 
 
 def test_generate_images_yields_exactly_what_was_asked(checkpoint, extractor):
-    from tinydiffusion.sampling import load_for_sampling
+    from noisette.sampling import load_for_sampling
 
     diffusion, ema, cfg = load_for_sampling(checkpoint, "cpu")
     produced = list(
@@ -139,7 +139,7 @@ def test_generate_images_yields_exactly_what_was_asked(checkpoint, extractor):
 
 def test_the_generated_class_mix_stays_balanced_across_batches(make_checkpoint, monkeypatch):
     """The label cycle continues across batches instead of restarting."""
-    from tinydiffusion.sampling import load_for_sampling
+    from noisette.sampling import load_for_sampling
 
     path = make_checkpoint(CONDITIONAL)
     diffusion, ema, cfg = load_for_sampling(path, "cpu")
@@ -169,7 +169,7 @@ def test_the_generated_class_mix_stays_balanced_across_batches(make_checkpoint, 
 
 
 def test_an_unconditional_checkpoint_generates_without_labels(checkpoint, monkeypatch):
-    from tinydiffusion.sampling import load_for_sampling
+    from noisette.sampling import load_for_sampling
 
     diffusion, ema, cfg = load_for_sampling(checkpoint, "cpu")
     seen = []
@@ -228,7 +228,7 @@ def test_scoring_against_itself_is_near_zero(extractor):
     images = [torch.randn(8, 1, 8, 8).clamp(-1, 1) for _ in range(3)]
     a = accumulate_features(iter(images), extractor)
     b = accumulate_features(iter(images), extractor)
-    from tinydiffusion.metrics import fid_from_stats
+    from noisette.metrics import fid_from_stats
 
     assert fid_from_stats(a, b) == pytest.approx(0.0, abs=1e-8)
 
@@ -467,7 +467,7 @@ class HeadedStubExtractor(StubExtractor):
         )
 
     def analyse(self, images):
-        from tinydiffusion.metrics.inception import InceptionOutputs
+        from noisette.metrics.inception import InceptionOutputs
 
         flat = images.flatten(1)
         return InceptionOutputs(
@@ -559,7 +559,7 @@ def test_the_extra_heads_ride_along_on_one_pass(checkpoint, headed_extractor):
 
 def test_the_spatial_reference_half_is_cached_under_its_own_key(checkpoint, headed_extractor):
     """A second sFID must not repeat the real pass, and must not collide with the first."""
-    from tinydiffusion.metrics.cache import CACHE_DIRNAME
+    from noisette.metrics.cache import CACHE_DIRNAME
 
     kwargs = {
         "num_images": 8,
@@ -602,7 +602,7 @@ def test_an_extractor_without_the_extra_heads_says_so(checkpoint, extractor):
 )
 def test_folder_reference_sets_are_cached_by_what_defines_them(a, b):
     """Two folder configs reading the same directory differently must not share a cache entry."""
-    from tinydiffusion.metrics.evaluate import reference_dataset_id
+    from noisette.metrics.evaluate import reference_dataset_id
 
     base = dataclasses.replace(TINY, dataset="folder")
     assert reference_dataset_id(dataclasses.replace(base, **a)) != reference_dataset_id(
@@ -615,7 +615,7 @@ def test_a_folder_reference_set_is_rekeyed_when_its_files_change(tmp_path):
     """The statistics of the directory as it was must not be served for it as it is."""
     from PIL import Image
 
-    from tinydiffusion.metrics.evaluate import reference_dataset_id
+    from noisette.metrics.evaluate import reference_dataset_id
 
     root = tmp_path / "photos"
     root.mkdir()

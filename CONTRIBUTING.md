@@ -1,6 +1,6 @@
-# Contributing to TinyDiffusion
+# Contributing to Noisette
 
-Thanks for your interest in improving TinyDiffusion.
+Thanks for your interest in improving Noisette.
 
 ## Development setup
 
@@ -75,7 +75,7 @@ CI runs exactly these checks, so a clean `pre-commit run --all-files` plus
 ## Releasing
 
 1. Update `CHANGELOG.md` and bump `__version__` in
-   `src/tinydiffusion/version.py` — `pyproject.toml` reads the number from
+   `src/noisette/version.py` — `pyproject.toml` reads the number from
    there, so it lives in exactly one place.
 2. Tag: `git tag v0.2.0 && git push origin v0.2.0`.
 3. The `Release` workflow builds and publishes to PyPI via trusted publishing.

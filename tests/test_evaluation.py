@@ -4,12 +4,12 @@ import pytest
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 
-from tinydiffusion import evaluation
-from tinydiffusion.evaluation import DEFAULT_EVAL_STEPS, EvalResult, eval_timesteps
-from tinydiffusion.training.checkpoints import save_checkpoint
-from tinydiffusion.training.config import TrainConfig
-from tinydiffusion.training.ema import EMA
-from tinydiffusion.training.model import build_model
+from noisette import evaluation
+from noisette.evaluation import DEFAULT_EVAL_STEPS, EvalResult, eval_timesteps
+from noisette.training.checkpoints import save_checkpoint
+from noisette.training.config import TrainConfig
+from noisette.training.ema import EMA
+from noisette.training.model import build_model
 
 TINY = TrainConfig(
     image_size=8,

@@ -2,8 +2,8 @@ import pytest
 import torch
 import torch.nn as nn
 
-from tinydiffusion.utils import precision as precision_module
-from tinydiffusion.utils.precision import (
+from noisette.utils import precision as precision_module
+from noisette.utils.precision import (
     DEFAULT_PRECISION,
     PRECISIONS,
     Autocast,
@@ -137,10 +137,10 @@ def test_a_real_chain_stays_finite_in_half_precision(name, wake):
     down the chain that turns the latent to NaN and never recovers — only shows
     up once the kernels are real.
     """
-    from tinydiffusion.diffusion.guidance import conditioned, cycled_labels
-    from tinydiffusion.diffusion.samplers import get_sampler
-    from tinydiffusion.training.config import TrainConfig
-    from tinydiffusion.training.model import build_model
+    from noisette.diffusion.guidance import conditioned, cycled_labels
+    from noisette.diffusion.samplers import get_sampler
+    from noisette.training.config import TrainConfig
+    from noisette.training.model import build_model
 
     cfg = TrainConfig(
         base_channels=16,

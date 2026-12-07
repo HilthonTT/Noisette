@@ -6,7 +6,7 @@ import sys
 import pytest
 from PIL import Image
 
-from tinydiffusion.data import (
+from noisette.data import (
     FOLDER_DATASET,
     dataset_names,
     dataset_spec,
@@ -15,9 +15,9 @@ from tinydiffusion.data import (
     load_folder,
     scan_folder,
 )
-from tinydiffusion.data.datasets import image_transform
-from tinydiffusion.training.checkpoints import ARCHITECTURE_FIELDS
-from tinydiffusion.training.config import TrainConfig
+from noisette.data.datasets import image_transform
+from noisette.training.checkpoints import ARCHITECTURE_FIELDS
+from noisette.training.config import TrainConfig
 
 
 def _write(path, *, size=(32, 32), mode="RGB"):
@@ -281,8 +281,8 @@ def test_the_folder_settings_are_checked_while_the_config_is_read(field, value, 
 
 
 def test_a_folder_run_trains_end_to_end(tmp_path, classed):
-    from tinydiffusion.sampling import sample_from_checkpoint
-    from tinydiffusion.training.train import train
+    from noisette.sampling import sample_from_checkpoint
+    from noisette.training.train import train
 
     cfg = TrainConfig(
         dataset=FOLDER_DATASET,
@@ -418,7 +418,7 @@ def test_sixteen_bit_greyscale_is_rescaled_rather_than_clipped(tmp_path, channel
 
 
 def test_the_fingerprint_follows_the_files_a_split_holds(flat):
-    from tinydiffusion.data.folder import folder_fingerprint
+    from noisette.data.folder import folder_fingerprint
 
     before = folder_fingerprint(scan_folder(flat, holdout=0.0))
     assert folder_fingerprint(scan_folder(flat, holdout=0.0)) == before

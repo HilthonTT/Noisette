@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from tinydiffusion.plotting import PANELS, metrics_path, plot_runs
-from tinydiffusion.utils.tracking import METRICS_FILENAME, JsonlBackend
+from noisette.plotting import PANELS, metrics_path, plot_runs
+from noisette.utils.tracking import METRICS_FILENAME, JsonlBackend
 
 
 def write_run(directory, records):

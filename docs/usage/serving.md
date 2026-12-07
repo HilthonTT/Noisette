@@ -10,7 +10,7 @@ Part of [Usage](../../USAGE.md).
 shell can ask it for digits. It needs the `server` extra:
 
 ```bash
-uv sync --extra server            # or: pip install 'tinydiffusion[server]'
+uv sync --extra server            # or: pip install 'noisette[server]'
 ./scripts/run.sh serve --checkpoint checkpoints/last.pt
 ```
 

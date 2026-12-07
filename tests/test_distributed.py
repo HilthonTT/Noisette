@@ -24,17 +24,17 @@ import pytest
 import torch
 from torch.utils.data import DistributedSampler
 
-from tinydiffusion.data.datasets import (
+from noisette.data.datasets import (
     DATASETS,
     DatasetSpec,
     image_dataloader,
     set_loader_epoch,
 )
-from tinydiffusion.training import distributed as dist_module
-from tinydiffusion.training import loop as loop_module
-from tinydiffusion.training.checkpoints import INTERRUPTED_CHECKPOINT
-from tinydiffusion.training.distributed import Distributed
-from tinydiffusion.utils.tracking import METRICS_FILENAME
+from noisette.training import distributed as dist_module
+from noisette.training import loop as loop_module
+from noisette.training.checkpoints import INTERRUPTED_CHECKPOINT
+from noisette.training.distributed import Distributed
+from noisette.utils.tracking import METRICS_FILENAME
 
 WORLD_SIZE = 2
 
@@ -410,8 +410,8 @@ def test_sharding_needs_a_rank(synthetic_dataset, tmp_path):
 )
 def test_one_process_per_machine_downloads_and_the_rest_wait(monkeypatch, group, expected):
     """Every rank downloading at once races to write the same archive."""
-    from tinydiffusion.training import train as train_module
-    from tinydiffusion.training.config import TrainConfig
+    from noisette.training import train as train_module
+    from noisette.training.config import TrainConfig
 
     calls = []
     monkeypatch.setattr(train_module, "image_dataset", lambda *a, **k: calls.append("download"))
@@ -480,9 +480,9 @@ WORKER = textwrap.dedent(
 
     import torch
 
-    from tinydiffusion.data.datasets import DATASETS, DatasetSpec
-    from tinydiffusion.training.config import TrainConfig
-    from tinydiffusion.training.train import train
+    from noisette.data.datasets import DATASETS, DatasetSpec
+    from noisette.training.config import TrainConfig
+    from noisette.training.train import train
 
     out = Path(sys.argv[1])
     rank = int(sys.argv[2])
@@ -648,10 +648,10 @@ OBSERVER_WORKER = textwrap.dedent(
 
     import torch
 
-    from tinydiffusion.data.datasets import DATASETS, DatasetSpec
-    from tinydiffusion.training.config import TrainConfig
-    from tinydiffusion.training.interrupt import TrainingCancelled
-    from tinydiffusion.training.train import train
+    from noisette.data.datasets import DATASETS, DatasetSpec
+    from noisette.training.config import TrainConfig
+    from noisette.training.interrupt import TrainingCancelled
+    from noisette.training.train import train
 
     out = Path(sys.argv[1])
     rank = int(sys.argv[2])
@@ -782,8 +782,8 @@ RESAMPLER_WORKER = textwrap.dedent(
 
     import torch
 
-    from tinydiffusion.diffusion.timesteps import LossSecondMomentResampler
-    from tinydiffusion.training.distributed import all_gather_cat, setup, shutdown
+    from noisette.diffusion.timesteps import LossSecondMomentResampler
+    from noisette.training.distributed import all_gather_cat, setup, shutdown
 
     out = Path(sys.argv[1])
     rank = int(sys.argv[2])
