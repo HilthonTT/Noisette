@@ -14,6 +14,7 @@ built, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); for contributing, see
 | [Sampling](docs/usage/sampling.md) | Samplers, step counts and spacing, half precision, latent walks, and asking for a particular digit |
 | [Evaluating a checkpoint](docs/usage/evaluation.md) | Held-out loss, bits per dimension, and FID, sFID, KID, precision and recall, and the Inception Score |
 | [Serving a checkpoint over HTTP](docs/usage/serving.md) | The JSON API over one loaded checkpoint |
+| [Using it as a library](docs/usage/library.md) | `noisette.load(...).sample(...)` from Python, and registering your own datasets, networks, samplers and schedules — in code, as a plugin, or with `--import` |
 | [Configuration](docs/usage/configuration.md) | Every config field, going faster, multi-GPU, datasets, parameterisation, and class conditioning |
 | [Troubleshooting](docs/usage/troubleshooting.md) | The failures that come up most, and what each one means |
 

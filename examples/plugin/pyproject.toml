@@ -1,0 +1,25 @@
+# A plugin is an ordinary package that declares entry points in noisette's
+# groups. Once it is installed (`uv pip install -e examples/plugin`), its names
+# are available to every config, checkpoint and CLI command with no import:
+#
+#   noisette list architectures      ->  tiny_cnn, unet
+#
+# The groups are noisette.samplers, noisette.spacings, noisette.schedules,
+# noisette.datasets (each entry a DatasetSpec) and noisette.architectures.
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "noisette-tiny-cnn"
+version = "0.1.0"
+description = "Example noisette plugin: a small CNN architecture and a sigmoid schedule."
+requires-python = ">=3.14"
+dependencies = ["noisette"]
+
+[project.entry-points."noisette.architectures"]
+tiny_cnn = "noisette_tiny_cnn:tiny_cnn"
+
+[project.entry-points."noisette.schedules"]
+sigmoid = "noisette_tiny_cnn:sigmoid_schedule"

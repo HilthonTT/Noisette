@@ -6,7 +6,53 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **The project is now Noisette.** The import path is `noisette`, the
+  distribution and console script are `noisette`, and `NOISETTE_CONFIG_DIR`
+  replaces `TINYDIFFUSION_CONFIG_DIR`. The TUI's themes and config directory and
+  the W&B project default follow the name, so a saved TUI theme choice resets
+  once. Checkpoints are unaffected: they store plain values, and ones written
+  before the rename load as they are.
+
+- The loose top-level modules moved into packages: `sampling` and
+  `interpolation` into `noisette.generation`, `evaluation` into
+  `noisette.metrics.likelihood`, and `sweep` and `plotting` into
+  `noisette.experiments`. `slerp` and `latent_walk` now live in
+  `noisette.diffusion.latents`. The deprecated `training.train_mnist` shim is
+  gone. Tests mirror the package layout.
+
+- `train()` accepts a TOML path or a plain mapping as well as a `TrainConfig`,
+  and takes config fields as keyword overrides, coerced and validated the way a
+  file's values are. `TrainConfig.with_overrides` and `resolve_config` do the
+  same without training.
+
 ### Added
+
+- A library API. `noisette.load(checkpoint)` returns a `Pipeline` whose
+  `sample()` and `interpolate()` return image tensors instead of writing files;
+  `save_images` and `to_pil` turn them into files or PIL images. A `seed` draws
+  through a private generator and leaves the global RNG alone. `sample` and
+  `interpolate` on the command line are now thin wrappers round it, and draw
+  exactly what they drew before. The public names are exported from `noisette`
+  itself, imported lazily.
+
+- Registries for every name a config gives: `SAMPLERS`, `SPACINGS`,
+  `SCHEDULES`, `DATASETS` and the new `ARCHITECTURES`, each extended with a
+  `register_*` function or from another installed package through an entry-point
+  group (`noisette.samplers` and so on). A plugin that fails to import is
+  skipped with a warning; one cannot take a built-in name.
+
+- `architecture` and `model_options` config fields: train any registered
+  network in place of the U-Net. Both are stored in the checkpoint and checked
+  on `--resume`, so a custom network is rebuilt from its checkpoint like the
+  U-Net is. `schedule` is now any registered schedule rather than one of two.
+
+- `noisette --import MODULE_OR_FILE` registers a script's components before a
+  command runs, and `noisette list` shows what every registry holds.
+
+- `examples/`, with runnable scripts for sampling and for a custom dataset,
+  network and sampler, and an example plugin package.
 
 - `serve --max-inflight`, bounding how many sampling requests the server
   accepts at once. Rendering is serialised on one device, so anything past the
