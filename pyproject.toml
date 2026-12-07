@@ -6,13 +6,13 @@ build-backend = "hatchling.build"
 name = "noisette"
 # Read from src/noisette/version.py, so the number lives in exactly one place.
 dynamic = ["version"]
-description = "A PyTorch implementation of a diffusion model for image generation."
+description = "Small, readable, extensible diffusion models in PyTorch."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Hilthon" }]
 requires-python = ">=3.14"
-keywords = ["diffusion", "ddpm", "pytorch", "generative", "image-generation"]
+keywords = ["diffusion", "ddpm", "ddim", "pytorch", "generative", "image-generation", "library"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",

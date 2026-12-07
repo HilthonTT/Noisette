@@ -1,17 +1,35 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="Noisette" width="480">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/brand/banner-light.svg">
+    <img alt="Noisette: small, readable diffusion models" src="docs/brand/banner-light.svg" width="100%">
+  </picture>
 </p>
 
-# Noisette
+<p align="center">
+  <a href="https://github.com/HilthonTT/TinyDiffusion/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/HilthonTT/TinyDiffusion/ci.yml?branch=main&label=CI&style=flat&labelColor=1E1915"></a>
+  <a href="https://www.python.org/downloads/"><img alt="Python 3.14" src="https://img.shields.io/badge/python-3.14-A0612F?style=flat&labelColor=1E1915"></a>
+  <a href="https://pytorch.org/"><img alt="PyTorch" src="https://img.shields.io/badge/pytorch-2.15%2B-A0612F?style=flat&labelColor=1E1915"></a>
+  <a href="docs/usage/library.md#shipping-it-as-a-plugin"><img alt="Plugins: entry points" src="https://img.shields.io/badge/plugins-entry_points-A0612F?style=flat&labelColor=1E1915"></a>
+  <a href="https://github.com/astral-sh/ruff"><img alt="Ruff" src="https://img.shields.io/badge/lint-ruff-A0612F?style=flat&labelColor=1E1915"></a>
+  <a href="https://mypy-lang.org/"><img alt="mypy strict" src="https://img.shields.io/badge/types-mypy_strict-A0612F?style=flat&labelColor=1E1915"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-A0612F?style=flat&labelColor=1E1915"></a>
+</p>
 
-[![CI](https://github.com/HilthonTT/TinyDiffusion/actions/workflows/ci.yml/badge.svg)](https://github.com/HilthonTT/TinyDiffusion/actions/workflows/ci.yml)
-[![Python 3.14](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/downloads/)
-[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+<p align="center">
+  <b><a href="#quick-start">Quick start</a></b> ·
+  <b><a href="docs/usage/library.md">Library</a></b> ·
+  <b><a href="USAGE.md">Usage</a></b> ·
+  <b><a href="docs/ARCHITECTURE.md">Architecture</a></b> ·
+  <b><a href="examples/">Examples</a></b> ·
+  <b><a href="RESULTS.md">Results</a></b>
+</p>
 
-A PyTorch implementation of a diffusion model for image generation: a DDPM
-U-Net trained on MNIST, sampled with DDIM, and conditioned on the digit class
-with classifier-free guidance — so you can ask it for a 7.
+Noisette is a small, readable diffusion-model library for PyTorch: a DDPM U-Net
+trained on MNIST, sampled with DDIM or DPM-Solver++, and conditioned on the
+digit class with classifier-free guidance — so you can ask it for a 7. Every
+part a run is assembled from is a named, pluggable registry entry, so your own
+datasets, networks, samplers and noise schedules drop in beside the built-in ones.
 
 ![Generated digits after 10 epochs](docs/sample_0010.png)
 
@@ -25,7 +43,37 @@ already well formed; a few strokes are still breaking up._
 > wired up through the same registry (`dataset = "cifar10"`, and see
 > `configs/cifar10.toml`) but have had far less mileage.
 
-## Quickstart
+## Quick start
+
+### From Python
+
+```python
+import noisette
+
+noisette.train("configs/mnist.toml", num_epochs=5)
+
+pipe = noisette.load("checkpoints/best.pt")
+images = pipe.sample(16, labels=[7], sampler="dpmpp", steps=20, seed=0)  # (16, 1, 32, 32) in [0, 1]
+noisette.save_images(images, "sevens.png")
+```
+
+Bring your own network — or dataset, sampler or schedule — by registering it:
+
+```python
+@noisette.register_architecture("tiny_cnn")
+def tiny_cnn(spec: noisette.NetworkSpec, *, width: int = 64) -> torch.nn.Module:
+    return TinyCNN(spec.in_channels, spec.out_channels, spec.num_classes, width)
+
+
+noisette.train("configs/mnist.toml", architecture="tiny_cnn", model_options={"width": 96})
+```
+
+The name and options are saved in the checkpoint, so `noisette.load` rebuilds
+it. Installed packages can add entries through entry points with no import at
+all; see [Using Noisette as a library](docs/usage/library.md).
+
+### From the command line
+
 
 Requires Python 3.14 and [uv](https://docs.astral.sh/uv/).
 
@@ -86,6 +134,17 @@ one MNIST epoch is about
 1.8 minutes on an RTX 5060 and 29 on a CPU. See
 [docs/INSTALL.md](docs/INSTALL.md) for verification and troubleshooting.
 
+## Features
+
+| Area | What's included |
+|:--|:--|
+| **Processes** | DDPM · improved DDPM (learned variance, hybrid loss) · ε-, v- and x₀-prediction · zero-terminal-SNR · Min-SNR weighting · importance-sampled timesteps |
+| **Samplers** | DDIM (η) · DPM-Solver++(2M) · Heun · PLMS · uniform, quadratic and Karras spacing · classifier-free guidance with rescale |
+| **Training** | EMA · AMP fp16/bf16 · full-fp16 with master weights · `torch.compile` · gradient accumulation and checkpointing · multi-GPU DDP · exact resume |
+| **Measurement** | FID · sFID · KID · precision/recall · Inception Score · bits per dimension · cached reference statistics |
+| **Interfaces** | Python API · CLI · terminal dashboard · HTTP server · sweeps and plots |
+| **Extension** | Registries for samplers, spacings, schedules, datasets and architectures · entry-point plugins · `--import` for scripts |
+
 ## Commands
 
 Every command takes `--help`, and [USAGE.md](USAGE.md) documents each flag in
@@ -102,6 +161,7 @@ full.
 | [`plot`](docs/usage/metrics.md#plotting-a-run) | Draws a run's `metrics.jsonl` as a figure, or several runs on shared axes |
 | [`interpolate`](docs/usage/sampling.md#walking-between-two-latents) | Samples every point on a walk between two latents |
 | [`serve`](docs/usage/serving.md#serving-a-checkpoint-over-http) | Puts a checkpoint behind a JSON API |
+| `list` | Shows what each registry holds — built-ins, plugins, and anything `--import` added |
 
 Four that are worth a sentence each:
 
@@ -125,6 +185,8 @@ Four that are worth a sentence each:
 | | |
 | --- | --- |
 | [docs/INSTALL.md](docs/INSTALL.md) | Install, GPU setup, verification, troubleshooting |
+| [docs/usage/library.md](docs/usage/library.md) | The Python API, and extending every registry |
+| [examples/](examples/) | Runnable scripts: sampling, and a custom dataset, network and sampler, and a plugin package |
 | [USAGE.md](USAGE.md) | Index of the usage pages: installing, training, sampling, evaluation, serving, every CLI flag and config field |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the model and the codebase are put together |
 | [RESULTS.md](RESULTS.md) | Measured scores, with the commands and hardware that produced them |
