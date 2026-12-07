@@ -3,7 +3,9 @@
 Everything downstream of a config — the U-Net's channel count, the shape the
 samplers draw, the reference side of a FID — reads what it needs from the
 :class:`DatasetSpec` the config names, rather than from a constant. Adding a
-dataset is therefore an entry in :data:`DATASETS` and nothing else.
+dataset is therefore an entry in :data:`DATASETS` and nothing else — made with
+:func:`register_dataset`, or from another package through the
+``noisette.datasets`` entry-point group.
 
 The three registered here share torchvision's ``(root, train, download,
 transform)`` constructor, which is what lets one builder serve all of them.
@@ -26,6 +28,7 @@ from torchvision import transforms
 from torchvision.datasets import CIFAR10, MNIST, FashionMNIST
 
 from noisette.data.folder import FOLDER_DATASET, load_folder
+from noisette.registry import Registry
 
 __all__ = [
     "DATASETS",
@@ -39,6 +42,7 @@ __all__ = [
     "image_dataloader",
     "image_dataset",
     "image_transform",
+    "register_dataset",
     "set_loader_epoch",
 ]
 
@@ -76,8 +80,24 @@ class DatasetSpec:
     crop: bool = False
 
 
-DATASETS: dict[str, DatasetSpec] = {
-    "mnist": DatasetSpec(
+class _DatasetRegistry(Registry[DatasetSpec]):
+    """A registry that keeps each spec's name and key in step."""
+
+    def validate(self, name: str, obj: DatasetSpec) -> None:
+        """Refuse the reserved folder name, and a spec filed under another name."""
+        if name == FOLDER_DATASET:
+            raise ValueError(
+                f"{FOLDER_DATASET!r} is reserved for training on a directory of images"
+            )
+        if obj.name != name:
+            raise ValueError(f"dataset spec named {obj.name!r} registered as {name!r}")
+
+
+DATASETS: Registry[DatasetSpec] = _DatasetRegistry("dataset", entry_point_group="noisette.datasets")
+"""The datasets a config may name, keyed by that name."""
+
+for _spec in (
+    DatasetSpec(
         name="mnist",
         channels=1,
         native_size=28,
@@ -85,7 +105,7 @@ DATASETS: dict[str, DatasetSpec] = {
         hflip=False,
         builder=MNIST,
     ),
-    "fashion_mnist": DatasetSpec(
+    DatasetSpec(
         name="fashion_mnist",
         channels=1,
         native_size=28,
@@ -93,7 +113,7 @@ DATASETS: dict[str, DatasetSpec] = {
         hflip=True,
         builder=FashionMNIST,
     ),
-    "cifar10": DatasetSpec(
+    DatasetSpec(
         name="cifar10",
         channels=3,
         native_size=32,
@@ -101,8 +121,76 @@ DATASETS: dict[str, DatasetSpec] = {
         hflip=True,
         builder=CIFAR10,
     ),
-}
-"""The datasets a config may name, keyed by that name."""
+):
+    DATASETS.register(_spec.name, _spec)
+del _spec
+
+
+def register_dataset(
+    name: str,
+    builder: Callable[..., Dataset[tuple[torch.Tensor, int]]] | None = None,
+    *,
+    channels: int,
+    native_size: int,
+    num_classes: int = 0,
+    hflip: bool = False,
+    crop: bool = False,
+    replace: bool = False,
+) -> Any:
+    """Make a dataset nameable from a config, directly or as a decorator.
+
+    The builder is called as ``builder(root=..., train=..., download=...,
+    transform=...)`` — torchvision's dataset signature, so a torchvision class
+    can be passed as it is — and must return a dataset of ``(image, label)``
+    pairs. `transform` is the one :func:`image_transform` builds, so the
+    builder should apply it to a PIL image; it is what resizes and scales the
+    images to [-1, 1]. An unlabelled dataset returns 0 for every label and
+    leaves `num_classes` at 0.
+
+    Example::
+
+        @noisette.register_dataset("pets", channels=3, native_size=64)
+        def pets(root, train, download, transform):
+            return torchvision.datasets.OxfordIIITPet(
+                root,
+                split="trainval" if train else "test",
+                download=download,
+                transform=transform,
+            )
+
+    Args:
+        name: what a config's ``dataset`` field will say.
+        builder: the dataset factory. Omit it to use this as a decorator.
+        channels: image channels; 1 for greyscale, 3 for RGB.
+        native_size: the resolution the images ship at.
+        num_classes: how many classes the labels span, or 0 if unlabelled.
+        hflip: whether a horizontal flip preserves meaning, and so can be used
+            as augmentation.
+        crop: centre-crop after resizing, for images that are not square.
+        replace: allow overriding an existing registration.
+
+    Returns:
+        `builder`, or a decorator that registers its argument and returns it.
+    """
+
+    def add(factory: Callable[..., Dataset[tuple[torch.Tensor, int]]]) -> Any:
+        DATASETS.register(
+            name,
+            DatasetSpec(
+                name=name,
+                channels=channels,
+                native_size=native_size,
+                num_classes=num_classes,
+                hflip=hflip,
+                crop=crop,
+                builder=factory,
+            ),
+            replace=replace,
+        )
+        return factory
+
+    return add if builder is None else add(builder)
+
 
 DEFAULT_DATASET = "mnist"
 """What a config trains on unless it says otherwise."""
@@ -118,7 +206,7 @@ def dataset_names() -> tuple[str, ...]:
         :func:`folder_spec` — but it is a name ``dataset`` accepts, so leaving
         it out would make ``--dataset folder`` an unknown choice.
     """
-    return tuple(sorted((*DATASETS, FOLDER_DATASET)))
+    return tuple(sorted((*DATASETS.names(), FOLDER_DATASET)))
 
 
 def dataset_spec(name: str) -> DatasetSpec:

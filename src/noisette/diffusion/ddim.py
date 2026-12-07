@@ -13,6 +13,7 @@ import torch.nn as nn
 from noisette.diffusion.gaussian_diffusion import Diffusion
 from noisette.diffusion.latents import initial_latent
 from noisette.diffusion.prediction import predict_xstart_eps
+from noisette.registry import Registry
 from noisette.utils.modules import eval_mode
 
 __all__ = [
@@ -24,6 +25,7 @@ __all__ = [
     "get_spacing",
     "karras_timesteps",
     "quadratic_timesteps",
+    "register_spacing",
     "schedule_sigmas",
     "spacing_names",
     "uniform_timesteps",
@@ -211,18 +213,26 @@ class TimestepSpacing(Protocol):
         ...
 
 
-SPACINGS: dict[str, TimestepSpacing] = {
-    "uniform": uniform_timesteps,
-    "quadratic": quadratic_timesteps,
-    "karras": karras_timesteps,
-}
+SPACINGS: Registry[TimestepSpacing] = Registry(
+    "timestep spacing", entry_point_group="noisette.spacings"
+)
 """Name to spacing.
 
 ``uniform`` is the safe default and ``quadratic`` is denser near t=0; both are
 defined on the index. ``karras`` is defined on the noise level instead, and is
 the one that needs the schedule handed to it — see :func:`karras_timesteps` for
 where it does and does not work.
+
+Extend it with :func:`register_spacing`, or through the ``noisette.spacings``
+entry-point group.
 """
+
+SPACINGS.register("uniform", uniform_timesteps)
+SPACINGS.register("quadratic", quadratic_timesteps)
+SPACINGS.register("karras", karras_timesteps)
+
+register_spacing = SPACINGS.register
+"""Register a :class:`TimestepSpacing` under a name, directly or as a decorator."""
 
 DEFAULT_SPACING = "uniform"
 """What a config that says nothing gets, and what every sampler used before there was a choice."""
@@ -234,7 +244,7 @@ def spacing_names() -> tuple[str, ...]:
     Returns:
         The keys of :data:`SPACINGS`, sorted, for error messages and CLI choices.
     """
-    return tuple(sorted(SPACINGS))
+    return SPACINGS.names()
 
 
 def get_spacing(name: str) -> TimestepSpacing:
@@ -249,12 +259,7 @@ def get_spacing(name: str) -> TimestepSpacing:
     Raises:
         ValueError: if no spacing is registered under that name.
     """
-    try:
-        return SPACINGS[name]
-    except KeyError:
-        raise ValueError(
-            f"unknown timestep spacing {name!r}, expected one of {', '.join(spacing_names())}"
-        ) from None
+    return SPACINGS.lookup(name)
 
 
 @torch.inference_mode()

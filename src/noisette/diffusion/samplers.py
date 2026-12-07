@@ -7,7 +7,8 @@ the config, the training loop's per-epoch grids and the FID command all agree
 on the names without importing each other.
 """
 
-from typing import Protocol
+from collections.abc import Callable
+from typing import Protocol, cast, overload
 
 import torch
 import torch.nn as nn
@@ -17,8 +18,16 @@ from noisette.diffusion.dpm_solver import dpmpp_sample
 from noisette.diffusion.gaussian_diffusion import Diffusion
 from noisette.diffusion.heun import heun_sample
 from noisette.diffusion.plms import plms_sample
+from noisette.registry import Registry
 
-__all__ = ["DEFAULT_SAMPLER", "SAMPLERS", "Sampler", "get_sampler", "sampler_names"]
+__all__ = [
+    "DEFAULT_SAMPLER",
+    "SAMPLERS",
+    "Sampler",
+    "get_sampler",
+    "register_sampler",
+    "sampler_names",
+]
 
 
 class Sampler(Protocol):
@@ -49,13 +58,11 @@ class Sampler(Protocol):
         ...
 
 
-SAMPLERS: dict[str, Sampler] = {
-    "ddim": ddim_sample,
-    "dpmpp": dpmpp_sample,
-    "heun": heun_sample,
-    "plms": plms_sample,
-}
+SAMPLERS: Registry[Sampler] = Registry("sampler", entry_point_group="noisette.samplers")
 """Name to sampler.
+
+Extend it with :func:`register_sampler`, or from another package through the
+``noisette.samplers`` entry-point group; see :mod:`noisette.registry`.
 
 ``ddim`` is the safe default and the only one that can be made stochastic;
 the other three are deterministic ODE solvers that buy their accuracy in
@@ -72,6 +79,52 @@ at a fixed number of *network evaluations* is the comparison that settles it,
 and ``heun`` spends two of those per step where the rest spend one.
 """
 
+SAMPLERS.register("ddim", ddim_sample)
+SAMPLERS.register("dpmpp", dpmpp_sample)
+SAMPLERS.register("heun", heun_sample)
+SAMPLERS.register("plms", plms_sample)
+
+
+@overload
+def register_sampler[F: Callable[..., torch.Tensor]](
+    name: str, sampler: None = None, *, replace: bool = False
+) -> Callable[[F], F]: ...
+
+
+@overload
+def register_sampler[F: Callable[..., torch.Tensor]](
+    name: str, sampler: F, *, replace: bool = False
+) -> F: ...
+
+
+def register_sampler[F: Callable[..., torch.Tensor]](
+    name: str, sampler: F | None = None, *, replace: bool = False
+) -> F | Callable[[F], F]:
+    """Register a sampler under a name, directly or as a decorator.
+
+    The function is called with :class:`Sampler`'s arguments; a wrapper that
+    forwards ``**kwargs`` to another sampler is fine. Once registered, the
+    name works everywhere a built-in one does: ``--sampler``, the ``sampler``
+    config field, the per-epoch grids, ``fid`` and the server.
+
+    Args:
+        name: the name to register it under.
+        sampler: the function, or None to use this as a decorator.
+        replace: allow overriding an existing registration.
+
+    Returns:
+        `sampler`, or a decorator that registers its argument and returns it.
+    """
+    if sampler is None:
+
+        def decorator(fn: F) -> F:
+            return register_sampler(name, fn, replace=replace)
+
+        return decorator
+    SAMPLERS.register(name, cast(Sampler, sampler), replace=replace)
+    return sampler
+
+
 DEFAULT_SAMPLER = "ddim"
 """What a config that says nothing gets, and what every checkpoint so far used."""
 
@@ -82,7 +135,7 @@ def sampler_names() -> tuple[str, ...]:
     Returns:
         The keys of :data:`SAMPLERS`, sorted, for error messages and CLI choices.
     """
-    return tuple(sorted(SAMPLERS))
+    return SAMPLERS.names()
 
 
 def get_sampler(name: str) -> Sampler:
@@ -97,9 +150,4 @@ def get_sampler(name: str) -> Sampler:
     Raises:
         ValueError: if no sampler is registered under that name.
     """
-    try:
-        return SAMPLERS[name]
-    except KeyError:
-        raise ValueError(
-            f"unknown sampler {name!r}, expected one of {', '.join(sampler_names())}"
-        ) from None
+    return SAMPLERS.lookup(name)

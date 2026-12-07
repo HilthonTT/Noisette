@@ -1,8 +1,29 @@
-"""Beta schedules and the derived coefficients used by DDPM/DDIM."""
+"""Beta schedules and the derived coefficients used by DDPM/DDIM.
+
+A config names its schedule; :data:`SCHEDULES` is where the name is looked up.
+Register another one with :func:`register_schedule`, or from a separate
+package through the ``noisette.schedules`` entry-point group.
+"""
 
 import math
+from typing import Protocol
 
 import torch
+
+from noisette.registry import Registry
+
+__all__ = [
+    "SCHEDULES",
+    "BetaSchedule",
+    "build_betas",
+    "cosine_beta_schedule",
+    "ddpm_schedules",
+    "enforce_zero_terminal_snr",
+    "get_schedule",
+    "linear_beta_schedule",
+    "register_schedule",
+    "schedule_names",
+]
 
 
 def linear_beta_schedule(beta_start: float, beta_end: float, num_timesteps: int) -> torch.Tensor:
@@ -38,6 +59,82 @@ def cosine_beta_schedule(num_timesteps: int, s: float = 0.008) -> torch.Tensor:
     alphabar = alphabar / alphabar[0]
     betas = 1 - alphabar[1:] / alphabar[:-1]
     return betas.clamp(max=0.999).float()
+
+
+class BetaSchedule(Protocol):
+    """How a registered schedule is called.
+
+    Every schedule receives the linear schedule's two endpoints, whether or not
+    it uses them, so the config can hand them over without knowing which
+    schedule it is talking to.
+    """
+
+    def __call__(self, num_timesteps: int, *, beta_start: float, beta_end: float) -> torch.Tensor:
+        """Return the 1-D tensor of ``num_timesteps`` betas, each in (0, 1)."""
+        ...
+
+
+SCHEDULES: Registry[BetaSchedule] = Registry("schedule", entry_point_group="noisette.schedules")
+"""Name to beta schedule. ``cosine`` is the default and ``linear`` is DDPM's."""
+
+
+def _linear(num_timesteps: int, *, beta_start: float, beta_end: float) -> torch.Tensor:
+    return linear_beta_schedule(beta_start, beta_end, num_timesteps)
+
+
+def _cosine(num_timesteps: int, *, beta_start: float, beta_end: float) -> torch.Tensor:
+    del beta_start, beta_end
+    return cosine_beta_schedule(num_timesteps)
+
+
+SCHEDULES.register("linear", _linear)
+SCHEDULES.register("cosine", _cosine)
+
+register_schedule = SCHEDULES.register
+"""Register a :class:`BetaSchedule` under a name, directly or as a decorator."""
+
+
+def schedule_names() -> tuple[str, ...]:
+    """The registered schedule names, sorted."""
+    return SCHEDULES.names()
+
+
+def get_schedule(name: str) -> BetaSchedule:
+    """Resolve a schedule name.
+
+    Raises:
+        ValueError: if no schedule is registered under that name.
+    """
+    return SCHEDULES.lookup(name)
+
+
+def build_betas(
+    name: str, num_timesteps: int, *, beta_start: float = 1e-4, beta_end: float = 0.02
+) -> torch.Tensor:
+    """Build the betas a named schedule describes, and check them.
+
+    Args:
+        name: a key of :data:`SCHEDULES`.
+        num_timesteps: length of the schedule.
+        beta_start: the linear schedule's first beta; other schedules may ignore it.
+        beta_end: the linear schedule's last beta; other schedules may ignore it.
+
+    Returns:
+        1-D float32 tensor of betas, length `num_timesteps`.
+
+    Raises:
+        ValueError: if the name is unknown, or a registered schedule returns
+            something that is not ``num_timesteps`` betas in (0, 1).
+    """
+    betas = get_schedule(name)(num_timesteps, beta_start=beta_start, beta_end=beta_end)
+    if not isinstance(betas, torch.Tensor) or betas.shape != (num_timesteps,):
+        raise ValueError(
+            f"schedule {name!r} must return a 1-D tensor of {num_timesteps} betas, got "
+            f"{getattr(betas, 'shape', type(betas).__name__)}"
+        )
+    if not ((betas > 0).all() and (betas < 1).all()):
+        raise ValueError(f"schedule {name!r} returned betas outside (0, 1)")
+    return betas.float()
 
 
 def ddpm_schedules(betas: torch.Tensor) -> dict[str, torch.Tensor]:

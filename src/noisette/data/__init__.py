@@ -13,6 +13,7 @@ from noisette.data.datasets import (
     image_dataset,
     image_transform,
     quantize,
+    register_dataset,
     set_loader_epoch,
 )
 from noisette.data.folder import (
@@ -40,6 +41,7 @@ __all__ = [
     "image_transform",
     "load_folder",
     "quantize",
+    "register_dataset",
     "scan_folder",
     "set_loader_epoch",
 ]

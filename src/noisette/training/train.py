@@ -22,7 +22,7 @@ import torch
 
 from noisette.data.datasets import image_dataloader, image_dataset, set_loader_epoch
 from noisette.diffusion.gaussian_diffusion import Diffusion
-from noisette.models.unet import UNet
+from noisette.models.architectures import HalfPrecisionCapable
 from noisette.training.artifacts import save_samples
 from noisette.training.batches import epoch_seed, reference_batch, validation_batches
 from noisette.training.checkpoints import check_resume_compatible, read_checkpoint
@@ -142,6 +142,11 @@ def train(
     configure_backends(cfg, precision.device_type)
 
     diffusion, ema = build_network(cfg, group)
+    if precision.full_fp16 and not isinstance(diffusion.net, HalfPrecisionCapable):
+        raise ValueError(
+            f"full_fp16 needs a network with convert_to_fp16/convert_to_fp32, and "
+            f"architecture={cfg.architecture!r} has neither; use amp instead"
+        )
     model_params, master_params, step_params = parameter_sets(
         diffusion, full_fp16=precision.full_fp16
     )
@@ -201,7 +206,7 @@ def train(
 
     if master_params is not None:
         model_params_to_master_params(model_params, master_params)
-        cast(UNet, diffusion.net).convert_to_fp16()
+        cast(HalfPrecisionCapable, diffusion.net).convert_to_fp16()
 
     # Only now, with the weights restored and in their final dtype, is the
     # network ready to be wrapped for the step: DDP types its buckets from
@@ -308,7 +313,7 @@ def train(
                 )
 
         if master_params is not None:
-            cast(UNet, diffusion.net).convert_to_fp32()
+            cast(HalfPrecisionCapable, diffusion.net).convert_to_fp32()
 
         diffusion.net.load_state_dict(ema.module.state_dict())
         barrier(group)

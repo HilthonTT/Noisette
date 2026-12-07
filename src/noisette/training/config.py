@@ -1,4 +1,4 @@
-"""Run configuration for MNIST training, and its TOML/checkpoint round-trip."""
+"""Run configuration for training, and its TOML/checkpoint round-trip."""
 
 import math
 import tomllib
@@ -24,23 +24,48 @@ from noisette.diffusion.gaussian_diffusion import (
     ModelVarType,
 )
 from noisette.diffusion.samplers import DEFAULT_SAMPLER, get_sampler
+from noisette.diffusion.schedules import get_schedule
 from noisette.diffusion.timesteps import timestep_sampler
+from noisette.models.architectures import ARCHITECTURES, DEFAULT_ARCHITECTURE
 from noisette.utils.tracking import DEFAULT_WANDB_PROJECT
 
 _PATH_FIELDS = frozenset({"data_root", "out_dir", "ckpt_dir", "log_dir"})
 _TUPLE_FIELDS = frozenset({"channel_mult", "attn_resolutions", "betas"})
+_TABLE_FIELDS = frozenset({"model_options"})
+
+UNET_FIELDS = ("base_channels", "channel_mult", "num_res_blocks", "attn_resolutions", "dropout")
+"""The config fields the built-in ``unet`` architecture reads its options from.
+
+They predate ``model_options`` and stay top-level fields so every existing
+config and checkpoint keeps its meaning; ``model_options`` carries anything
+else the U-Net takes, and every option of any other architecture.
+"""
 
 
 @dataclass(slots=True)
 class TrainConfig:
-    """Hyperparameters for an MNIST training run.
+    """Hyperparameters for a training run.
 
-    Defaults target a single consumer GPU and reach recognisable digits within
-    a handful of epochs. Field names mirror the constructor arguments of
+    Defaults target a single consumer GPU and reach recognisable MNIST digits
+    within a handful of epochs. Field names mirror the constructor arguments of
     :class:`~noisette.models.unet.UNet` and
     :class:`~noisette.diffusion.ddpm.DDPM` so the wiring in
     :func:`~noisette.training.model.build_model` stays a
     rename-free pass-through.
+
+    ``architecture`` names the network, from
+    :data:`~noisette.models.architectures.ARCHITECTURES`, and ``model_options``
+    is the table of keyword arguments it is built with. The default ``unet``
+    also reads the five top-level U-Net fields (``base_channels`` and the rest,
+    see :data:`UNET_FIELDS`), which ``model_options`` may add to but not
+    repeat. Any other architecture ignores those fields and takes everything
+    from ``model_options``. Both are stored in every checkpoint, so a custom
+    network is rebuilt from the checkpoint like the U-Net is — provided it is
+    registered in the process that loads it.
+
+    ``schedule`` names an entry in
+    :data:`~noisette.diffusion.schedules.SCHEDULES`; ``beta_start`` and
+    ``beta_end`` are handed to every schedule and used by ``linear``.
 
     ``predict``, ``variance`` and ``objective`` select the diffusion
     parameterisation. At their defaults they describe exactly what
@@ -197,6 +222,8 @@ class TrainConfig:
     folder_hflip: bool = True
     folder_holdout: float = 0.1
 
+    architecture: str = DEFAULT_ARCHITECTURE
+    model_options: dict[str, Any] = field(default_factory=dict)
     base_channels: int = 64
     channel_mult: tuple[int, ...] = (1, 2, 2)
     num_res_blocks: int = 2
@@ -209,7 +236,7 @@ class TrainConfig:
     guidance_rescale: float = 0.0
 
     num_timesteps: int = 1000
-    schedule: Literal["cosine", "linear"] = "cosine"
+    schedule: str = "cosine"
     beta_start: float = 1e-4
     beta_end: float = 0.02
     predict: Literal["epsilon", "start_x", "v", "previous_x"] = "epsilon"
@@ -308,8 +335,8 @@ class TrainConfig:
             raise ValueError(f"dropout must lie in [0, 1), got {self.dropout}")
         if self.num_timesteps < 1:
             raise ValueError(f"num_timesteps must be positive, got {self.num_timesteps}")
-        if self.schedule not in ("cosine", "linear"):
-            raise ValueError(f"unknown schedule {self.schedule!r}, expected 'cosine' or 'linear'")
+        get_schedule(self.schedule)
+        self._check_architecture()
         # Only the linear schedule reads these. A beta of 1 zeroes alpha_bar
         # from that step on and a negative one makes it exceed 1, and neither
         # fails until the loss comes back NaN.
@@ -377,6 +404,45 @@ class TrainConfig:
             raise ValueError("wandb needs a wandb_project to log into, got an empty one")
         self._check_conditioning(spec)
         self.diffusion_types()
+
+    def _check_architecture(self) -> None:
+        """Reject an unregistered architecture or a malformed options table.
+
+        Only the shape of ``model_options`` can be checked here; whether the
+        architecture accepts each key is found out when it is built, which
+        :func:`~noisette.training.model.build_model` does before any data is
+        touched.
+
+        Raises:
+            ValueError: if the architecture is unknown, ``model_options`` is
+                not a table of named values, or it repeats a top-level U-Net
+                field.
+        """
+        ARCHITECTURES.lookup(self.architecture)
+        if not isinstance(self.model_options, dict) or not all(
+            isinstance(key, str) for key in self.model_options
+        ):
+            raise ValueError(
+                f"model_options must be a table of named values, got {self.model_options!r}"
+            )
+        if self.architecture == DEFAULT_ARCHITECTURE:
+            repeated = sorted(set(self.model_options) & set(UNET_FIELDS))
+            if repeated:
+                raise ValueError(
+                    f"model_options repeats {', '.join(repeated)}, which the unet architecture "
+                    f"already reads from the top-level field(s) of the same name; set those instead"
+                )
+
+    def model_options_for_build(self) -> dict[str, Any]:
+        """The keyword arguments the architecture is built with.
+
+        Returns:
+            ``model_options``, plus the top-level U-Net fields when the
+            architecture is the built-in ``unet``.
+        """
+        if self.architecture != DEFAULT_ARCHITECTURE:
+            return dict(self.model_options)
+        return {**{name: getattr(self, name) for name in UNET_FIELDS}, **self.model_options}
 
     def _check_conditioning(self, spec: DatasetSpec) -> None:
         """Reject conditioning settings that cannot produce what they promise.
@@ -526,7 +592,9 @@ class TrainConfig:
 
         coerced: dict[str, Any] = {}
         for name, value in values.items():
-            if name in _PATH_FIELDS:
+            if name in _TABLE_FIELDS:
+                coerced[name] = dict(value) if isinstance(value, Mapping) else value
+            elif name in _PATH_FIELDS:
                 coerced[name] = Path(value)
             elif name in _TUPLE_FIELDS:
                 coerced[name] = tuple(value)
@@ -535,7 +603,7 @@ class TrainConfig:
         return cls(**coerced)
 
 
-def load_config(path: Path) -> TrainConfig:
+def load_config(path: str | Path) -> TrainConfig:
     """Read a training config from a TOML file.
 
     Tables are cosmetic grouping only: every key is flattened into the flat
@@ -553,18 +621,35 @@ def load_config(path: Path) -> TrainConfig:
     Raises:
         ValueError: if a key appears in more than one table, or names no field.
     """
-    with path.open("rb") as handle:
+    with Path(path).open("rb") as handle:
         raw = tomllib.load(handle)
+    return TrainConfig.from_mapping(flatten_tables(raw))
 
+
+def flatten_tables(raw: Mapping[str, Any]) -> dict[str, Any]:
+    """Flatten a config's cosmetic tables into one namespace of fields.
+
+    ``model_options`` is a field whose value is itself a table, so it is kept
+    whole wherever it appears rather than being mistaken for a grouping table.
+
+    Args:
+        raw: the parsed TOML, or any mapping of the same shape.
+
+    Returns:
+        Field name to value.
+
+    Raises:
+        ValueError: if a key appears in more than one table.
+    """
     flat: dict[str, Any] = {}
     origin: dict[str, str] = {}
     for key, value in raw.items():
-        section = value if isinstance(value, dict) else {key: value}
-        where = key if isinstance(value, dict) else "<top level>"
+        grouping = isinstance(value, Mapping) and key not in _TABLE_FIELDS
+        section = value if grouping else {key: value}
+        where = key if grouping else "<top level>"
         for name, item in section.items():
             if name in flat:
                 raise ValueError(f"config key {name!r} set in both [{origin[name]}] and [{where}]")
             flat[name] = item
             origin[name] = where
-
-    return TrainConfig.from_mapping(flat)
+    return flat

@@ -14,20 +14,21 @@ from noisette.diffusion.gaussian_diffusion import (
     ModelMeanType,
     ModelVarType,
 )
-from noisette.diffusion.schedules import (
-    cosine_beta_schedule,
-    enforce_zero_terminal_snr,
-    linear_beta_schedule,
-)
+from noisette.diffusion.schedules import build_betas, enforce_zero_terminal_snr
 from noisette.diffusion.timesteps import timestep_sampler
-from noisette.models.unet import UNet
+from noisette.models.architectures import NetworkSpec, build_network
 from noisette.training.config import TrainConfig
 
 __all__ = ["build_model"]
 
 
 def build_model(cfg: TrainConfig) -> Diffusion:
-    """Construct the U-Net and wrap it in the diffusion process.
+    """Construct the network the config names and wrap it in the diffusion process.
+
+    The network comes from the architecture registry — the U-Net unless
+    ``architecture`` says otherwise; see
+    :mod:`noisette.models.architectures` — and the betas from the schedule
+    registry.
 
     The parameterisation fields pick the process:
     :class:`~noisette.diffusion.ddpm.DDPM` for the default
@@ -49,22 +50,17 @@ def build_model(cfg: TrainConfig) -> Diffusion:
     """
     mean_type, var_type, loss_type, weighting = cfg.diffusion_types()
     channels = cfg.dataset_spec().channels
-    net = UNet(
+    spec = NetworkSpec(
         in_channels=channels,
         out_channels=channels * (2 if var_type.is_learned else 1),
-        base_channels=cfg.base_channels,
-        channel_mult=cfg.channel_mult,
-        num_res_blocks=cfg.num_res_blocks,
-        attn_resolutions=cfg.attn_resolutions,
-        dropout=cfg.dropout,
         image_size=cfg.image_size,
         num_classes=cfg.num_classes,
-        use_checkpoint=cfg.grad_checkpoint,
+        grad_checkpoint=cfg.grad_checkpoint,
     )
-    if cfg.schedule == "cosine":
-        betas = cosine_beta_schedule(cfg.num_timesteps)
-    else:
-        betas = linear_beta_schedule(cfg.beta_start, cfg.beta_end, cfg.num_timesteps)
+    net = build_network(cfg.architecture, spec, cfg.model_options_for_build())
+    betas = build_betas(
+        cfg.schedule, cfg.num_timesteps, beta_start=cfg.beta_start, beta_end=cfg.beta_end
+    )
     if cfg.zero_snr:
         betas = enforce_zero_terminal_snr(betas)
 

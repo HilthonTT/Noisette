@@ -61,6 +61,8 @@ ARCHITECTURE_FIELDS = (
     "dataset",
     "folder_channels",
     "image_size",
+    "architecture",
+    "model_options",
     "base_channels",
     "channel_mult",
     "num_res_blocks",
@@ -77,7 +79,7 @@ ARCHITECTURE_FIELDS = (
 )
 """Config fields a checkpoint's weights are tied to.
 
-The first eight decide the shape of every tensor in the state dict — ``dataset``
+The first ten decide the shape of every tensor in the state dict — ``dataset``
 by way of its channel count, which is the U-Net's input and output width, and
 ``folder_channels``, which is where that count comes from when the dataset is a
 folder — and the rest
