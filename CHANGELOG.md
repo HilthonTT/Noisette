@@ -1043,7 +1043,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   server grew its image directory without bound.
 - `evaluation.eval_timesteps` moved to `noisette.training.validation`,
   shared with the in-loop validation; it is still importable from
-  `noisette.evaluation`.
+  `noisette.metrics.likelihood`.
 - `sampling._grid_width` is now public as `sampling.grid_width`, since the
   server needs the same grid layout the CLI produces.
 - `DDPM.forward` and `DDPM.loss_terms` take a `model` argument, matching

@@ -281,7 +281,7 @@ def test_the_folder_settings_are_checked_while_the_config_is_read(field, value, 
 
 
 def test_a_folder_run_trains_end_to_end(tmp_path, classed):
-    from noisette.sampling import sample_from_checkpoint
+    from noisette.generation.sampling import sample_from_checkpoint
     from noisette.training.train import train
 
     cfg = TrainConfig(

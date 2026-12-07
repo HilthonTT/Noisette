@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from noisette.sweep import (
+from noisette.experiments.sweep import (
     DONE_FILENAME,
     SweepRun,
     point_name,

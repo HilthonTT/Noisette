@@ -121,7 +121,7 @@ one that has none:
 - **Multi-GPU throughput.** The scaling claim is untested — one GPU here. What
   *is* verified is that a two-rank group shards the data disjointly, ends on
   bit-identical weights and writes exactly one set of files
-  (`tests/test_distributed.py`, real subprocesses over gloo).
+  (`tests/training/test_distributed.py`, real subprocesses over gloo).
 - **Sampler and spacing comparisons.** USAGE.md argues DPM-Solver++ at 15–20
   steps reaches DDIM's 50-step quality, and that `quadratic` and `karras`
   spacing move a score. Both are reasoned rather than measured on a scored

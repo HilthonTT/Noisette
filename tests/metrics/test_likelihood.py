@@ -4,8 +4,8 @@ import pytest
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 
-from noisette import evaluation
-from noisette.evaluation import DEFAULT_EVAL_STEPS, EvalResult, eval_timesteps
+from noisette.metrics import likelihood
+from noisette.metrics.likelihood import DEFAULT_EVAL_STEPS, EvalResult, eval_timesteps
 from noisette.training.checkpoints import save_checkpoint
 from noisette.training.config import TrainConfig
 from noisette.training.ema import EMA
@@ -50,7 +50,7 @@ def make_checkpoint(tmp_path, monkeypatch, wake):
             y = torch.zeros(6, dtype=torch.long) if labels is None else labels
             return DataLoader(TensorDataset(images, y), batch_size=3)
 
-        monkeypatch.setattr(evaluation, "image_dataloader", fake_loader)
+        monkeypatch.setattr(likelihood, "image_dataloader", fake_loader)
         return path
 
     return build
@@ -75,7 +75,7 @@ def test_eval_timesteps_rejects_impossible_counts():
 
 
 def test_evaluate_returns_a_result(checkpoint):
-    result = evaluation.evaluate_checkpoint(checkpoint, num_steps=3, progress=False)
+    result = likelihood.evaluate_checkpoint(checkpoint, num_steps=3, progress=False)
     assert isinstance(result, EvalResult)
     assert result.num_images == 6
     assert result.split == "test"
@@ -86,8 +86,8 @@ def test_evaluate_returns_a_result(checkpoint):
 
 
 def test_evaluation_is_reproducible(checkpoint):
-    first = evaluation.evaluate_checkpoint(checkpoint, num_steps=3, progress=False)
-    second = evaluation.evaluate_checkpoint(checkpoint, num_steps=3, progress=False)
+    first = likelihood.evaluate_checkpoint(checkpoint, num_steps=3, progress=False)
+    second = likelihood.evaluate_checkpoint(checkpoint, num_steps=3, progress=False)
     assert first.loss == second.loss
     assert first.per_timestep == second.per_timestep
 
@@ -95,35 +95,35 @@ def test_evaluation_is_reproducible(checkpoint):
 def test_each_batch_draws_its_own_noise(checkpoint, monkeypatch):
     """Reseeding with one seed would score every batch against one draw."""
     seeds = []
-    real = evaluation.seed_everything
+    real = likelihood.seed_everything
 
     def record(seed):
         seeds.append(seed)
         real(seed)
 
-    monkeypatch.setattr(evaluation, "seed_everything", record)
-    evaluation.evaluate_checkpoint(checkpoint, num_steps=2, seed=7, progress=False)
+    monkeypatch.setattr(likelihood, "seed_everything", record)
+    likelihood.evaluate_checkpoint(checkpoint, num_steps=2, seed=7, progress=False)
     assert seeds == [7, 8]
 
 
 def test_seed_changes_the_noise(checkpoint):
-    first = evaluation.evaluate_checkpoint(checkpoint, num_steps=3, seed=0, progress=False)
-    second = evaluation.evaluate_checkpoint(checkpoint, num_steps=3, seed=1, progress=False)
+    first = likelihood.evaluate_checkpoint(checkpoint, num_steps=3, seed=0, progress=False)
+    second = likelihood.evaluate_checkpoint(checkpoint, num_steps=3, seed=1, progress=False)
     assert first.loss != second.loss
 
 
 def test_raw_weights_can_be_scored(checkpoint):
-    result = evaluation.evaluate_checkpoint(checkpoint, num_steps=2, use_ema=False, progress=False)
+    result = likelihood.evaluate_checkpoint(checkpoint, num_steps=2, use_ema=False, progress=False)
     assert result.used_ema is False
 
 
 def test_unknown_split_is_rejected(checkpoint):
     with pytest.raises(ValueError, match="unknown split"):
-        evaluation.evaluate_checkpoint(checkpoint, split="valid", progress=False)
+        likelihood.evaluate_checkpoint(checkpoint, split="valid", progress=False)
 
 
 def test_format_reports_the_headline_and_table(checkpoint):
-    text = evaluation.evaluate_checkpoint(checkpoint, num_steps=2, progress=False).format()
+    text = likelihood.evaluate_checkpoint(checkpoint, num_steps=2, progress=False).format()
     assert "test split" in text
     assert "6 images" in text
     assert "ema weights" in text
@@ -132,10 +132,10 @@ def test_format_reports_the_headline_and_table(checkpoint):
 
 def test_a_conditional_checkpoint_is_scored_on_its_labels(make_checkpoint):
     ones = make_checkpoint(CONDITIONAL, labels=torch.ones(6, dtype=torch.long), trained=True)
-    with_ones = evaluation.evaluate_checkpoint(ones, num_steps=2, progress=False)
+    with_ones = likelihood.evaluate_checkpoint(ones, num_steps=2, progress=False)
 
     twos = make_checkpoint(CONDITIONAL, labels=torch.full((6,), 2, dtype=torch.long), trained=True)
-    with_twos = evaluation.evaluate_checkpoint(twos, num_steps=2, progress=False)
+    with_twos = likelihood.evaluate_checkpoint(twos, num_steps=2, progress=False)
 
     assert with_ones.loss != with_twos.loss
 
@@ -148,7 +148,7 @@ IMPROVED = dataclasses.replace(TINY, variance="learned_range", objective="rescal
 
 
 def test_the_bound_is_absent_unless_it_is_asked_for(checkpoint):
-    result = evaluation.evaluate_checkpoint(checkpoint, num_steps=3, progress=False)
+    result = likelihood.evaluate_checkpoint(checkpoint, num_steps=3, progress=False)
     assert result.bpd is None
     assert result.prior_bpd is None
     assert result.num_bpd_images == 0
@@ -157,7 +157,7 @@ def test_the_bound_is_absent_unless_it_is_asked_for(checkpoint):
 
 def test_the_bound_is_reported_in_bits_per_dimension(make_checkpoint):
     path = make_checkpoint(IMPROVED, trained=True)
-    result = evaluation.evaluate_checkpoint(
+    result = likelihood.evaluate_checkpoint(
         path, num_steps=3, progress=False, bpd=True, bpd_images=3
     )
 
@@ -172,7 +172,7 @@ def test_the_bound_is_reported_in_bits_per_dimension(make_checkpoint):
 def test_the_bound_stops_once_it_has_the_images_it_was_asked_for(make_checkpoint):
     """It costs a network evaluation per timestep, so the cap has to bind."""
     path = make_checkpoint(IMPROVED, trained=True)
-    result = evaluation.evaluate_checkpoint(
+    result = likelihood.evaluate_checkpoint(
         path, num_steps=3, progress=False, bpd=True, bpd_images=3
     )
     assert result.num_images == 6
@@ -182,13 +182,13 @@ def test_the_bound_stops_once_it_has_the_images_it_was_asked_for(make_checkpoint
 def test_a_plain_ddpm_checkpoint_says_why_it_has_no_bound(checkpoint):
     """The default parameterisation is served by DDPM, which defines none."""
     with pytest.raises(ValueError, match="generalised process"):
-        evaluation.evaluate_checkpoint(checkpoint, num_steps=3, progress=False, bpd=True)
+        likelihood.evaluate_checkpoint(checkpoint, num_steps=3, progress=False, bpd=True)
 
 
 def test_an_empty_bound_slice_is_refused(make_checkpoint):
     path = make_checkpoint(IMPROVED)
     with pytest.raises(ValueError, match="bpd_images must be positive"):
-        evaluation.evaluate_checkpoint(path, num_steps=3, progress=False, bpd=True, bpd_images=0)
+        likelihood.evaluate_checkpoint(path, num_steps=3, progress=False, bpd=True, bpd_images=0)
 
 
 def test_the_bound_is_reproducible(make_checkpoint):
@@ -201,7 +201,7 @@ def test_the_bound_is_reproducible(make_checkpoint):
     path = make_checkpoint(IMPROVED, trained=True)
     kwargs = {"num_steps": 3, "progress": False, "bpd": True, "bpd_images": 3}
     torch.manual_seed(0)
-    first = evaluation.evaluate_checkpoint(path, **kwargs)
+    first = likelihood.evaluate_checkpoint(path, **kwargs)
     torch.manual_seed(0)
-    second = evaluation.evaluate_checkpoint(path, **kwargs)
+    second = likelihood.evaluate_checkpoint(path, **kwargs)
     assert first.bpd == pytest.approx(second.bpd)

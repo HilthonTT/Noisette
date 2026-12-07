@@ -246,7 +246,7 @@ A few things that are worth knowing before you reach for this:
 > **Measured on CPU over gloo, not on multiple GPUs.** The developer machine
 > behind these docs has one GPU. What is verified is correctness — that the
 > ranks shard the data disjointly, end on bit-identical weights, and write
-> exactly one set of files — by `tests/test_distributed.py`, which runs a real
+> exactly one set of files — by `tests/training/test_distributed.py`, which runs a real
 > two-process group on the CPU. The NCCL path and any speedup figure are
 > unmeasured. Treat the scaling as untested and check `time/images_per_second`
 > on your own hardware.

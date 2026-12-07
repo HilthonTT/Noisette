@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from noisette.plotting import PANELS, metrics_path, plot_runs
+from noisette.experiments.plotting import PANELS, metrics_path, plot_runs
 from noisette.utils.tracking import METRICS_FILENAME, JsonlBackend
 
 

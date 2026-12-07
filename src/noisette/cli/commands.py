@@ -13,13 +13,13 @@ from collections.abc import Sequence
 
 from noisette.cli.options import config_from_args
 from noisette.cli.parser import build_parser
-from noisette.evaluation import evaluate_checkpoint
-from noisette.interpolation import interpolate_from_checkpoint
+from noisette.experiments.plotting import plot_runs
+from noisette.experiments.sweep import run_sweep, sweep_points, sweep_summary
+from noisette.generation.interpolation import interpolate_from_checkpoint
+from noisette.generation.sampling import sample_from_checkpoint
 from noisette.metrics.evaluate import fid_for_checkpoint
-from noisette.plotting import plot_runs
-from noisette.sampling import sample_from_checkpoint
+from noisette.metrics.likelihood import evaluate_checkpoint
 from noisette.server.config import ServerConfig
-from noisette.sweep import run_sweep, sweep_points, sweep_summary
 from noisette.training.train import train as train_run
 
 __all__ = ["main"]

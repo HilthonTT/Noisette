@@ -21,7 +21,7 @@ from tqdm import tqdm
 from noisette.data.datasets import image_dataloader
 from noisette.diffusion.gaussian_diffusion import GaussianDiffusion
 from noisette.diffusion.guidance import Conditioned
-from noisette.sampling import load_for_sampling
+from noisette.generation.sampling import load_for_sampling
 from noisette.training.config import TrainConfig
 from noisette.training.validation import DEFAULT_VAL_STEPS, eval_timesteps
 from noisette.utils.modules import eval_mode

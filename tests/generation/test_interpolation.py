@@ -3,7 +3,7 @@ import dataclasses
 import pytest
 import torch
 
-from noisette.interpolation import interpolate_from_checkpoint, latent_walk, slerp
+from noisette.generation.interpolation import interpolate_from_checkpoint, latent_walk, slerp
 from noisette.training.checkpoints import save_checkpoint
 from noisette.training.config import TrainConfig
 from noisette.training.ema import EMA

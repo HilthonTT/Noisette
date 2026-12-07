@@ -115,7 +115,7 @@ def test_accumulate_features_reuses_a_given_accumulator(extractor):
 
 
 def test_generate_images_yields_exactly_what_was_asked(checkpoint, extractor):
-    from noisette.sampling import load_for_sampling
+    from noisette.generation.sampling import load_for_sampling
 
     diffusion, ema, cfg = load_for_sampling(checkpoint, "cpu")
     produced = list(
@@ -139,7 +139,7 @@ def test_generate_images_yields_exactly_what_was_asked(checkpoint, extractor):
 
 def test_the_generated_class_mix_stays_balanced_across_batches(make_checkpoint, monkeypatch):
     """The label cycle continues across batches instead of restarting."""
-    from noisette.sampling import load_for_sampling
+    from noisette.generation.sampling import load_for_sampling
 
     path = make_checkpoint(CONDITIONAL)
     diffusion, ema, cfg = load_for_sampling(path, "cpu")
@@ -169,7 +169,7 @@ def test_the_generated_class_mix_stays_balanced_across_batches(make_checkpoint, 
 
 
 def test_an_unconditional_checkpoint_generates_without_labels(checkpoint, monkeypatch):
-    from noisette.sampling import load_for_sampling
+    from noisette.generation.sampling import load_for_sampling
 
     diffusion, ema, cfg = load_for_sampling(checkpoint, "cpu")
     seen = []

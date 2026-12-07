@@ -3,10 +3,10 @@ import dataclasses
 import pytest
 import torch
 
-from noisette import sampling
 from noisette.diffusion.guidance import ClassifierFreeGuidance
+from noisette.generation import sampling
+from noisette.generation.sampling import load_for_sampling, resolve_labels, sample_from_checkpoint
 from noisette.models.blocks import ResBlock, SelfAttention
-from noisette.sampling import load_for_sampling, resolve_labels, sample_from_checkpoint
 from noisette.training.checkpoints import save_checkpoint
 from noisette.training.config import TrainConfig
 from noisette.training.ema import EMA

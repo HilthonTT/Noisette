@@ -20,10 +20,10 @@ from noisette.cli.options import (
 from noisette.data.datasets import dataset_names
 from noisette.diffusion.ddim import spacing_names
 from noisette.diffusion.samplers import sampler_names
-from noisette.evaluation import DEFAULT_BPD_IMAGES, DEFAULT_EVAL_STEPS
 from noisette.metrics.evaluate import DEFAULT_FID_IMAGES
 from noisette.metrics.inception_score import DEFAULT_IS_SPLITS
 from noisette.metrics.kid import DEFAULT_KID_SUBSET_SIZE, DEFAULT_KID_SUBSETS
+from noisette.metrics.likelihood import DEFAULT_BPD_IMAGES, DEFAULT_EVAL_STEPS
 from noisette.metrics.precision_recall import DEFAULT_NEIGHBOURS
 from noisette.server.config import (
     DEFAULT_HOST,

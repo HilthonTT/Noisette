@@ -23,6 +23,7 @@ from noisette.diffusion.ddim import DEFAULT_SPACING
 from noisette.diffusion.gaussian_diffusion import Diffusion
 from noisette.diffusion.guidance import conditioned
 from noisette.diffusion.samplers import DEFAULT_SAMPLER, get_sampler
+from noisette.generation.sampling import load_for_sampling
 from noisette.metrics.cache import (
     load_reference_features,
     load_reference_stats,
@@ -56,7 +57,6 @@ from noisette.metrics.precision_recall import (
     PrecisionRecall,
     precision_recall_from_features,
 )
-from noisette.sampling import load_for_sampling
 from noisette.training.config import TrainConfig
 from noisette.utils.precision import DEFAULT_PRECISION, apply_precision, resolve_precision
 from noisette.utils.seed import seed_everything

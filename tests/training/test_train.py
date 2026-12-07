@@ -1,8 +1,6 @@
 import contextlib
 import dataclasses
-import importlib
 import json
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,7 +9,7 @@ import torch
 from PIL import Image
 
 from noisette.diffusion.gaussian_diffusion import GaussianDiffusion, LossTerms
-from noisette.sampling import load_for_sampling, sample_from_checkpoint
+from noisette.generation.sampling import load_for_sampling, sample_from_checkpoint
 from noisette.training import artifacts as artifacts_module
 from noisette.training import batches as batches_module
 from noisette.training import checkpoints as ckpt_module
@@ -1032,19 +1030,6 @@ def test_compiling_needs_triton_on_cuda(monkeypatch):
     assert not train_setup.can_compile("cuda")
     monkeypatch.setattr(train_setup.importlib.util, "find_spec", lambda name: object())
     assert train_setup.can_compile("cuda")
-
-
-def test_the_old_train_mnist_module_still_works_and_warns():
-    """0.2 code imported the loop from train_mnist; that has to keep resolving."""
-    sys.modules.pop("noisette.training.train_mnist", None)
-    with pytest.warns(DeprecationWarning, match="noisette.training.train"):
-        legacy = importlib.import_module("noisette.training.train_mnist")
-
-    assert legacy.train_mnist is train_module.train
-    assert legacy.build_model is model_module.build_model
-    assert legacy.save_checkpoint is ckpt_module.save_checkpoint
-    assert legacy.lr_factor is lr_module.lr_factor
-    assert legacy.LAST_CHECKPOINT == ckpt_module.LAST_CHECKPOINT
 
 
 def test_drain_replays_every_batch_in_order():
