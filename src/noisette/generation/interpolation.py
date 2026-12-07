@@ -21,93 +21,13 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import torch
-from torchvision.utils import save_image
 
-from noisette.data.datasets import denormalize
-from noisette.diffusion.guidance import conditioned
-from noisette.diffusion.samplers import get_sampler
-from noisette.generation.sampling import load_for_sampling
-from noisette.utils.precision import DEFAULT_PRECISION, apply_precision, resolve_precision
+from noisette.diffusion.latents import latent_walk, slerp
+from noisette.generation.pipeline import Pipeline, save_images
+from noisette.utils.precision import DEFAULT_PRECISION
 from noisette.utils.seed import seed_everything
 
 __all__ = ["interpolate_from_checkpoint", "latent_walk", "slerp"]
-
-
-def slerp(start: torch.Tensor, end: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
-    """Spherical linear interpolation between two latents.
-
-    Args:
-        start: the latent at ``weight = 0``, of any shape.
-        end: the latent at ``weight = 1``, the same shape as `start`.
-        weight: ``(steps,)`` positions along the path. Values outside [0, 1]
-            extrapolate, which is meaningful on the sphere but leaves the
-            region the model was trained on.
-
-    Returns:
-        ``(steps, *start.shape)``, the path from `start` to `end`.
-
-    Raises:
-        ValueError: if the two latents disagree on shape, or `weight` is not
-            one-dimensional.
-    """
-    if start.shape != end.shape:
-        raise ValueError(f"latents differ in shape: {tuple(start.shape)} and {tuple(end.shape)}")
-    if weight.ndim != 1:
-        raise ValueError(f"weight must be 1-D, got shape {tuple(weight.shape)}")
-
-    flat_start, flat_end = start.flatten().double(), end.flatten().double()
-    unit_start = flat_start / flat_start.norm().clamp_min(1e-12)
-    unit_end = flat_end / flat_end.norm().clamp_min(1e-12)
-    omega = (unit_start * unit_end).sum().clamp(-1.0, 1.0).acos()
-
-    steps = weight.double().to(flat_start.device)
-    sin_omega = omega.sin()
-    if sin_omega.abs() < 1e-7:
-        path = torch.outer(1.0 - steps, flat_start) + torch.outer(steps, flat_end)
-    else:
-        path = torch.outer(((1.0 - steps) * omega).sin() / sin_omega, flat_start) + torch.outer(
-            (steps * omega).sin() / sin_omega, flat_end
-        )
-    return path.reshape(-1, *start.shape).to(start.dtype)
-
-
-def latent_walk(
-    size: tuple[int, ...],
-    steps: int,
-    *,
-    device: torch.device | str,
-    seed_start: int,
-    seed_end: int,
-) -> torch.Tensor:
-    """Build the path between the latents two seeds draw.
-
-    Seeds rather than tensors, because a seed is what a caller can write down
-    and get back: the same pair reproduces the same walk on any machine.
-
-    Args:
-        size: shape of one latent, e.g. ``(1, 32, 32)``.
-        steps: how many points on the path, counting both ends. Two gives just
-            the endpoints.
-        device: device to build on.
-        seed_start: seed for the latent at the start of the walk.
-        seed_end: seed for the latent at the end of it.
-
-    Returns:
-        ``(steps, *size)`` latents, the first from `seed_start` and the last
-        from `seed_end`.
-
-    Raises:
-        ValueError: if `steps` is below 2.
-    """
-    if steps < 2:
-        raise ValueError(f"a walk needs at least its two ends, got steps={steps}")
-
-    ends = [
-        torch.randn(size, generator=torch.Generator().manual_seed(seed))
-        for seed in (seed_start, seed_end)
-    ]
-    path = slerp(ends[0], ends[1], torch.linspace(0, 1, steps))
-    return path.to(device)
 
 
 @torch.no_grad()
@@ -164,43 +84,17 @@ def interpolate_from_checkpoint(
     if steps < 2:
         raise ValueError(f"a walk needs at least its two ends, got steps={steps}")
 
-    diffusion, ema, cfg = load_for_sampling(checkpoint, device)
-    if guidance is not None and cfg.num_classes is None and guidance != 1.0:
-        raise ValueError("this checkpoint is unconditional, so guidance does not apply")
-    if labels is not None and cfg.num_classes is None:
-        raise ValueError("this checkpoint is unconditional, so it cannot be given labels")
-
-    size = (cfg.dataset_spec().channels, cfg.image_size, cfg.image_size)
-    noise = latent_walk(size, steps, device=cfg.device, seed_start=seed_start, seed_end=seed_end)
-
-    y = None
-    if cfg.num_classes is not None:
-        asked = torch.tensor(labels or [0], dtype=torch.long, device=cfg.device)
-        out_of_range = sorted({int(v) for v in asked if not 0 <= v < cfg.num_classes})
-        if out_of_range:
-            raise ValueError(
-                f"label(s) {', '.join(map(str, out_of_range))} outside "
-                f"[0, {cfg.num_classes - 1}] for this checkpoint"
-            )
-        y = asked[torch.arange(steps, device=cfg.device) % asked.shape[0]]
-
-    scale = cfg.guidance if guidance is None else guidance
-    rescale = cfg.guidance_rescale if guidance_rescale is None else guidance_rescale
-    net = apply_precision(ema.module, resolve_precision(precision, cfg.device), cfg.device)
-
+    pipe = Pipeline.from_checkpoint(checkpoint, device=device, precision=precision)
     seed_everything(seed_start)
-    images = get_sampler(cfg.sampler if sampler is None else sampler)(
-        diffusion,
+    images = pipe.interpolate(
         steps,
-        size,
-        cfg.device,
-        num_steps=num_steps if num_steps is not None else cfg.sample_steps,
-        eta=0.0,
-        model=conditioned(net, y, num_classes=cfg.num_classes, scale=scale, rescale=rescale),
-        noise=noise,
-        spacing=cfg.sample_spacing if spacing is None else spacing,
+        seed_start=seed_start,
+        seed_end=seed_end,
+        label=labels,
+        sampler=sampler,
+        steps=num_steps,
+        spacing=spacing,
+        guidance=guidance,
+        guidance_rescale=guidance_rescale,
     )
-
-    out.parent.mkdir(parents=True, exist_ok=True)
-    save_image(denormalize(images), out, nrow=steps)
-    return out
+    return save_images(images, out, nrow=steps)

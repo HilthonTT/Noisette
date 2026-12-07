@@ -772,3 +772,37 @@ def test_axis_value_cannot_splice_in_a_second_toml_key():
     assert name == "lr"
     assert values != [1e-4]
     assert toml_value("1\nother = 2") == "1\nother = 2"
+
+
+def test_list_summarises_every_registry(capsys):
+    assert main(["list"]) == 0
+    out = capsys.readouterr().out
+    for kind in ("samplers", "spacings", "schedules", "datasets", "architectures"):
+        assert kind in out
+    assert "ddim, dpmpp, heun, plms" in out
+
+
+def test_list_one_kind_prints_a_name_per_line(capsys):
+    assert main(["list", "architectures"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["unet"]
+
+
+def test_import_makes_a_script_registration_nameable(tmp_path, capsys):
+    from noisette.diffusion.samplers import SAMPLERS
+
+    script = tmp_path / "my_parts.py"
+    script.write_text(
+        "import noisette\nnoisette.register_sampler('from_script', noisette.SAMPLERS['ddim'])\n"
+    )
+    try:
+        assert main(["--import", str(script), "list", "samplers"]) == 0
+        assert "from_script" in capsys.readouterr().out.splitlines()
+    finally:
+        SAMPLERS.unregister("from_script")
+
+
+def test_an_import_that_fails_is_one_line_of_error(capsys):
+    assert main(["--import", "no_such_module_here", "list"]) == 1
+    assert "no_such_module_here" in capsys.readouterr().err
+    assert main(["--import", "missing.py", "list"]) == 1
+    assert "no such file" in capsys.readouterr().err

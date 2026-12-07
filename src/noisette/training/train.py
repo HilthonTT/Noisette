@@ -13,7 +13,7 @@ and drives the epochs. The pieces themselves live next door --
 :mod:`~noisette.training.reporting` carries the numbers out.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any, cast
@@ -26,7 +26,7 @@ from noisette.models.architectures import HalfPrecisionCapable
 from noisette.training.artifacts import save_samples
 from noisette.training.batches import epoch_seed, reference_batch, validation_batches
 from noisette.training.checkpoints import check_resume_compatible, read_checkpoint
-from noisette.training.config import TrainConfig
+from noisette.training.config import TrainConfig, resolve_config
 from noisette.training.distributed import Distributed, barrier
 from noisette.training.distributed import (
     setup as distributed_setup,
@@ -89,11 +89,17 @@ def download_once(cfg: TrainConfig, group: Distributed) -> None:
 
 
 def train(
-    cfg: TrainConfig | None = None,
-    resume: Path | None = None,
+    cfg: TrainConfig | str | Path | Mapping[str, Any] | None = None,
+    resume: str | Path | None = None,
     observer: TrainObserver | None = None,
+    **overrides: Any,
 ) -> Diffusion:
     """Train a diffusion model on the dataset the config names.
+
+    From Python, the config can be given in whatever form is to hand::
+
+        noisette.train("configs/mnist.toml", num_epochs=5, lr=1e-4)
+        noisette.train({"dataset": "cifar10", "image_size": 32})
 
     Which process is trained follows from the config too; see
     :func:`~noisette.training.model.build_model`.
@@ -109,7 +115,9 @@ def train(
     monotonically, so the last epoch is not reliably the one worth sampling.
 
     Args:
-        cfg: run configuration. Defaults are used when omitted.
+        cfg: run configuration: a :class:`TrainConfig`, a TOML path, a mapping
+            shaped like a config file, or None for the defaults. See
+            :func:`~noisette.training.config.resolve_config`.
         resume: checkpoint to continue from, or None to start fresh.
         observer: something watching the run from outside the loop; see
             :mod:`noisette.training.observer`. Passing one redirects every
@@ -118,6 +126,7 @@ def train(
             and lets the watcher stop the run without the Ctrl+C prompt — which
             has nobody to answer it when the terminal belongs to a display.
             None leaves all three exactly as they were.
+        **overrides: config fields to change, by name, on top of `cfg`.
 
     Returns:
         The trained model, with EMA weights already swapped in.
@@ -129,7 +138,8 @@ def train(
         ValueError: if `resume` names a checkpoint trained with a different
             model than `cfg` describes.
     """
-    cfg = cfg or TrainConfig()
+    cfg = resolve_config(cfg, **overrides)
+    resume = Path(resume) if resume is not None else None
     say: Callable[[str], None] = observer.on_message if observer is not None else print
     group, device = distributed_setup(cfg.device, say=say)
     if observer is None and not group.is_main:

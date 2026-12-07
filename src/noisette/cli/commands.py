@@ -8,11 +8,14 @@ reach the terminal as one line, not a traceback.
 
 import argparse
 import dataclasses
+import importlib
+import importlib.util
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from noisette.cli.options import config_from_args
-from noisette.cli.parser import build_parser
+from noisette.cli.parser import REGISTRY_KINDS, build_parser
 from noisette.experiments.plotting import plot_runs
 from noisette.experiments.sweep import run_sweep, sweep_points, sweep_summary
 from noisette.generation.interpolation import interpolate_from_checkpoint
@@ -190,6 +193,76 @@ def _sample(args: argparse.Namespace) -> int:
     return 0
 
 
+def registry_names(kind: str) -> tuple[str, ...]:
+    """The names one registry holds, as ``noisette list`` shows them.
+
+    Args:
+        kind: one of :data:`~noisette.cli.parser.REGISTRY_KINDS`.
+
+    Returns:
+        The sorted names. ``datasets`` includes ``folder``, which is a name a
+        config may give even though it is not a registry entry.
+    """
+    from noisette.data.datasets import dataset_names
+    from noisette.diffusion.ddim import spacing_names
+    from noisette.diffusion.samplers import sampler_names
+    from noisette.diffusion.schedules import schedule_names
+    from noisette.models.architectures import architecture_names
+
+    lookup = {
+        "samplers": sampler_names,
+        "spacings": spacing_names,
+        "schedules": schedule_names,
+        "datasets": dataset_names,
+        "architectures": architecture_names,
+    }
+    return lookup[kind]()
+
+
+def _list(args: argparse.Namespace) -> int:
+    """Run the listing subcommand."""
+    if args.kind is not None:
+        for name in registry_names(args.kind):
+            print(name)
+        return 0
+    width = max(map(len, REGISTRY_KINDS))
+    for kind in REGISTRY_KINDS:
+        print(f"{kind:<{width}}  {', '.join(registry_names(kind))}")
+    return 0
+
+
+def import_extensions(targets: Sequence[str]) -> None:
+    """Import what ``--import`` names, so its registrations take effect.
+
+    Args:
+        targets: dotted module names, or paths to ``.py`` files. A path is
+            loaded directly, which is what makes a script next to the config
+            usable without packaging it: the ``noisette`` console script does
+            not put the working directory on ``sys.path``.
+
+    Raises:
+        ImportError: if a module cannot be found or fails while importing.
+    """
+    for target in targets:
+        path = Path(target)
+        if path.suffix == ".py":
+            if not path.is_file():
+                raise ImportError(f"--import {target}: no such file")
+            spec = importlib.util.spec_from_file_location(f"noisette_ext_{path.stem}", path)
+            if spec is None or spec.loader is None:
+                raise ImportError(f"--import {target}: cannot load it as a module")
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[spec.name] = module
+            spec.loader.exec_module(module)
+        else:
+            try:
+                importlib.import_module(target)
+            except ModuleNotFoundError as exc:
+                raise ImportError(
+                    f"--import {target}: {exc}; give a .py path, or install the package"
+                ) from exc
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI.
 
@@ -199,8 +272,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     Returns:
         A process exit code.
     """
+    # ``--import`` has to run before the real parser is built: the parser
+    # offers the registered names as choices, and those are what it adds.
+    pre = argparse.ArgumentParser(add_help=False)
+    pre.add_argument("--import", dest="imports", action="append", default=[])
+    early, _ = pre.parse_known_args(argv)
+    try:
+        import_extensions(early.imports)
+    except ImportError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
     args = build_parser().parse_args(argv)
     handlers = {
+        "list": _list,
         "train": _train,
         "eval": _eval,
         "fid": _fid,

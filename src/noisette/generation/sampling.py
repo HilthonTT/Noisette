@@ -1,107 +1,22 @@
-"""Generate images from a trained checkpoint."""
+"""Generate images from a trained checkpoint and write them to disk.
+
+The file-writing front end of :class:`~noisette.generation.pipeline.Pipeline`,
+which is what to use from Python when you want the tensors instead.
+"""
 
 from collections.abc import Sequence
-from dataclasses import replace
 from pathlib import Path
 
-import torch
-from torchvision.utils import save_image
-
-from noisette.data.datasets import denormalize
-from noisette.diffusion.gaussian_diffusion import Diffusion
-from noisette.diffusion.guidance import conditioned, cycled_labels
-from noisette.diffusion.samplers import get_sampler
-from noisette.training.checkpoints import read_checkpoint, restore_checkpoint
-from noisette.training.config import TrainConfig
-from noisette.training.ema import EMA
-from noisette.training.model import build_model
-from noisette.utils.device import resolve_device
-from noisette.utils.precision import DEFAULT_PRECISION, apply_precision, resolve_precision
+from noisette.generation.pipeline import (
+    Pipeline,
+    load_for_sampling,
+    resolve_labels,
+    save_images,
+)
+from noisette.utils.precision import DEFAULT_PRECISION
 from noisette.utils.seed import seed_everything
 
-
-def load_for_sampling(
-    checkpoint: Path, device: str | None = None
-) -> tuple[Diffusion, EMA, TrainConfig]:
-    """Rebuild a model from a checkpoint and its embedded config.
-
-    The architecture is taken from the config stored alongside the weights, so
-    a checkpoint stays loadable without the TOML file it was trained from.
-
-    Args:
-        checkpoint: file written by
-            :func:`~noisette.training.checkpoints.save_checkpoint`.
-        device: device to load onto. Defaults to CUDA when available.
-
-    Returns:
-        The model, its EMA weights, and the config it was trained with. The
-        config's ``device`` reflects where it was just loaded, not where it was
-        trained.
-
-    Raises:
-        ValueError: if the checkpoint predates config provenance. A ValueError
-            rather than a KeyError, matching
-            :func:`~noisette.training.checkpoints.config_from_checkpoint`,
-            which reports the same missing key on the training side: it is a
-            statement about the file the user named, and the CLI turns those
-            into a message rather than a traceback.
-    """
-    resolved = resolve_device(device)
-    ckpt = read_checkpoint(checkpoint, device=resolved)
-    if "config" not in ckpt:
-        raise ValueError(f"{checkpoint} stores no config; cannot infer the architecture")
-
-    cfg = TrainConfig.from_mapping({**ckpt["config"], "device": resolved})
-    diffusion = build_model(replace(cfg, grad_checkpoint=False)).to(resolved)
-    ema = EMA(diffusion.net, decay=cfg.ema_decay, warmup=cfg.ema_warmup)
-    restore_checkpoint(ckpt, diffusion=diffusion, ema=ema)
-    return diffusion, ema, cfg
-
-
-def resolve_labels(
-    labels: Sequence[int] | None,
-    *,
-    num_images: int,
-    num_classes: int | None,
-    device: torch.device | str,
-) -> torch.Tensor | None:
-    """Turn the requested classes into one label per image.
-
-    Args:
-        labels: the classes asked for, repeated in order until every image has
-            one — so ``[3]`` fills the grid with 3s and ``[0, 1]`` alternates.
-            None asks for the default, which is one image per class, cycling.
-        num_images: how many images will be generated.
-        num_classes: the checkpoint's class count, or None if it is
-            unconditional.
-        device: device to build the tensor on.
-
-    Returns:
-        A ``(num_images,)`` long tensor, or None for an unconditional model.
-
-    Raises:
-        ValueError: if labels are asked of an unconditional checkpoint, the
-            sequence is empty, or a label names no class.
-    """
-    if num_classes is None:
-        if labels is not None:
-            raise ValueError("this checkpoint is unconditional, so it cannot be given labels")
-        return None
-
-    if labels is None:
-        return cycled_labels(num_images, num_classes, device)
-    if not labels:
-        raise ValueError("no labels given")
-
-    out_of_range = sorted({label for label in labels if not 0 <= label < num_classes})
-    if out_of_range:
-        raise ValueError(
-            f"label(s) {', '.join(map(str, out_of_range))} outside "
-            f"[0, {num_classes - 1}] for this checkpoint"
-        )
-
-    asked = torch.tensor(labels, dtype=torch.long, device=device)
-    return asked[torch.arange(num_images, device=device) % asked.shape[0]]
+__all__ = ["grid_width", "load_for_sampling", "resolve_labels", "sample_from_checkpoint"]
 
 
 def sample_from_checkpoint(
@@ -191,53 +106,24 @@ def sample_from_checkpoint(
     if seed is not None:
         seed_everything(seed)
 
-    diffusion, ema, cfg = load_for_sampling(checkpoint, device)
-    if guidance is not None and cfg.num_classes is None and guidance != 1.0:
-        raise ValueError("this checkpoint is unconditional, so guidance does not apply")
-
-    y = resolve_labels(
-        labels, num_images=num_images, num_classes=cfg.num_classes, device=cfg.device
+    pipe = Pipeline.from_checkpoint(checkpoint, device=device, precision=precision)
+    images = pipe.sample(
+        num_images,
+        labels=labels,
+        sampler=sampler,
+        steps=num_steps,
+        spacing=spacing,
+        eta=eta,
+        guidance=guidance,
+        guidance_rescale=guidance_rescale,
+        batch_size=batch_size,
     )
-    scale = cfg.guidance if guidance is None else guidance
-    rescale = cfg.guidance_rescale if guidance_rescale is None else guidance_rescale
-    net = apply_precision(ema.module, resolve_precision(precision, cfg.device), cfg.device)
-
-    shape = (cfg.dataset_spec().channels, cfg.image_size, cfg.image_size)
-    draw = get_sampler(cfg.sampler if sampler is None else sampler)
-    batch = num_images if batch_size is None else min(batch_size, num_images)
-    noise = torch.randn(num_images, *shape, device=cfg.device)
-
-    chunks = []
-    for start in range(0, num_images, batch):
-        stop = min(start + batch, num_images)
-        chunks.append(
-            draw(
-                diffusion,
-                stop - start,
-                shape,
-                cfg.device,
-                num_steps=num_steps if num_steps is not None else cfg.sample_steps,
-                eta=eta,
-                model=conditioned(
-                    net,
-                    None if y is None else y[start:stop],
-                    num_classes=cfg.num_classes,
-                    scale=scale,
-                    rescale=rescale,
-                ),
-                noise=noise[start:stop],
-                spacing=cfg.sample_spacing if spacing is None else spacing,
-            ).cpu()
-        )
-    images = torch.cat(chunks)
-
-    out.parent.mkdir(parents=True, exist_ok=True)
-    images = denormalize(images)
-    save_image(images, out, nrow=grid_width(num_images, cfg.num_classes, labels))
-    if save_individual:
-        for index, image in enumerate(images):
-            save_image(image, out.with_name(f"{out.stem}_{index:04d}{out.suffix}"))
-    return out
+    return save_images(
+        images,
+        out,
+        nrow=grid_width(num_images, pipe.num_classes, labels),
+        individual=save_individual,
+    )
 
 
 def grid_width(num_images: int, num_classes: int | None, labels: Sequence[int] | None) -> int:

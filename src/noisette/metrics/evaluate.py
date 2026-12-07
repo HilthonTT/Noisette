@@ -23,7 +23,7 @@ from noisette.diffusion.ddim import DEFAULT_SPACING
 from noisette.diffusion.gaussian_diffusion import Diffusion
 from noisette.diffusion.guidance import conditioned
 from noisette.diffusion.samplers import DEFAULT_SAMPLER, get_sampler
-from noisette.generation.sampling import load_for_sampling
+from noisette.generation.pipeline import load_for_sampling
 from noisette.metrics.cache import (
     load_reference_features,
     load_reference_stats,

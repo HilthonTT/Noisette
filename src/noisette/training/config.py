@@ -570,6 +570,19 @@ class TrainConfig:
             )
         return mean_type, var_type, loss_type, weighting
 
+    def with_overrides(self, **overrides: Any) -> Self:
+        """Return a copy with some fields changed, validated like a fresh config.
+
+        Unlike :func:`dataclasses.replace`, values are coerced the way a TOML
+        file's are — a string path becomes a :class:`~pathlib.Path`, a list
+        becomes a tuple — so ``cfg.with_overrides(ckpt_dir="runs/a")`` works.
+
+        Raises:
+            ValueError: if a name is not a field, or the result is not a valid run.
+        """
+        current = {item.name: getattr(self, item.name) for item in fields(self)}
+        return self.from_mapping({**current, **overrides})
+
     @classmethod
     def from_mapping(cls, values: Mapping[str, Any]) -> Self:
         """Build a config from a plain mapping, coercing paths and tuples.
@@ -653,3 +666,30 @@ def flatten_tables(raw: Mapping[str, Any]) -> dict[str, Any]:
             flat[name] = item
             origin[name] = where
     return flat
+
+
+def resolve_config(
+    config: TrainConfig | str | Path | Mapping[str, Any] | None = None, /, **overrides: Any
+) -> TrainConfig:
+    """Accept a config in whatever form is to hand, with overrides on top.
+
+    Args:
+        config: a :class:`TrainConfig`, a path to a TOML file, a mapping
+            shaped like one (tables allowed), or None for the defaults.
+        **overrides: fields to change, by name — ``lr=1e-4``.
+
+    Returns:
+        The validated config.
+
+    Raises:
+        ValueError: if a field is unknown, or the result is not a valid run.
+    """
+    if config is None:
+        cfg = TrainConfig()
+    elif isinstance(config, TrainConfig):
+        cfg = config
+    elif isinstance(config, (str, Path)):
+        cfg = load_config(Path(config))
+    else:
+        cfg = TrainConfig.from_mapping(flatten_tables(config))
+    return cfg.with_overrides(**overrides) if overrides else cfg

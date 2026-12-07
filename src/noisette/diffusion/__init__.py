@@ -26,7 +26,7 @@ from noisette.diffusion.guidance import (
     rescale_guided,
 )
 from noisette.diffusion.heun import heun_sample
-from noisette.diffusion.latents import initial_latent
+from noisette.diffusion.latents import initial_latent, latent_walk, slerp
 from noisette.diffusion.losses import (
     discretized_gaussian_log_likelihood,
     mean_flat,
@@ -107,6 +107,7 @@ __all__ = [
     "heun_sample",
     "initial_latent",
     "karras_timesteps",
+    "latent_walk",
     "linear_beta_schedule",
     "mean_flat",
     "normal_kl",
@@ -120,6 +121,7 @@ __all__ = [
     "sampler_names",
     "schedule_names",
     "schedule_sigmas",
+    "slerp",
     "spacing_names",
     "timestep_sampler",
     "uniform_timesteps",

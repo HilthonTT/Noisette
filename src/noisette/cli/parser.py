@@ -602,6 +602,28 @@ def _add_plot(subparsers: Subparsers) -> None:
     plot.add_argument("--dpi", type=int, default=120, help="Resolution for raster formats.")
 
 
+REGISTRY_KINDS = ("samplers", "spacings", "schedules", "datasets", "architectures")
+"""What ``noisette list`` can show, in the order it shows them."""
+
+
+def _add_list(subparsers: Subparsers) -> None:
+    """Define the ``list`` subcommand: show what each registry holds.
+
+    Args:
+        subparsers: the top-level subparser action to register on.
+    """
+    listing = subparsers.add_parser(
+        "list",
+        help="Show the registered samplers, spacings, schedules, datasets and architectures.",
+    )
+    listing.add_argument(
+        "kind",
+        nargs="?",
+        choices=REGISTRY_KINDS,
+        help="Show one registry, one name per line. Omit for a summary of all of them.",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Construct the top-level argument parser.
 
@@ -613,6 +635,16 @@ def build_parser() -> argparse.ArgumentParser:
         description="Train and sample from a diffusion model.",
     )
     parser.add_argument("-V", "--version", action="version", version=f"noisette {__version__}")
+    parser.add_argument(
+        "--import",
+        dest="imports",
+        action="append",
+        default=[],
+        metavar="MODULE",
+        help="Import a module or .py file before anything else, so the samplers, "
+        "datasets, schedules or architectures it registers can be named. Repeatable. "
+        "Installed plugins need no flag: they are found through entry points.",
+    )
 
     subparsers = parser.add_subparsers(dest="command", required=True)
     for add in (
@@ -625,6 +657,7 @@ def build_parser() -> argparse.ArgumentParser:
         _add_tui,
         _add_sweep,
         _add_plot,
+        _add_list,
     ):
         add(subparsers)
     return parser

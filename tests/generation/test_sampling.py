@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from noisette.diffusion.guidance import ClassifierFreeGuidance
-from noisette.generation import sampling
+from noisette.generation import pipeline, sampling
 from noisette.generation.sampling import load_for_sampling, resolve_labels, sample_from_checkpoint
 from noisette.models.blocks import ResBlock, SelfAttention
 from noisette.training.checkpoints import save_checkpoint
@@ -85,7 +85,7 @@ def sampled_model(monkeypatch):
         seen["model"] = kwargs["model"]
         return torch.zeros(num_samples, *size)
 
-    monkeypatch.setattr(sampling, "get_sampler", lambda name: spy)
+    monkeypatch.setattr(pipeline, "get_sampler", lambda name: spy)
     return seen
 
 
@@ -138,7 +138,7 @@ def sampler_calls(monkeypatch):
         )
         return torch.zeros(num_samples, *size)
 
-    monkeypatch.setattr(sampling, "get_sampler", lambda name: spy)
+    monkeypatch.setattr(pipeline, "get_sampler", lambda name: spy)
     return calls
 
 

@@ -16,7 +16,8 @@ from torchvision.utils import save_image
 from noisette.data.datasets import denormalize
 from noisette.diffusion.guidance import conditioned
 from noisette.diffusion.samplers import get_sampler
-from noisette.generation.sampling import grid_width, load_for_sampling, resolve_labels
+from noisette.generation.pipeline import load_for_sampling, resolve_labels
+from noisette.generation.sampling import grid_width
 from noisette.server.config import ServerConfig
 from noisette.utils.precision import apply_precision, resolve_precision
 
