@@ -204,7 +204,12 @@ def train_step(
             # NaN, and the next ``last.pt`` is written from the wreck. Skip the
             # step the way the scaler would. The norm is of all-reduced
             # gradients, so every rank of a group reaches the same verdict.
-            stepped = grad_norm is None or bool(torch.isfinite(grad_norm))
+            # With clipping off there is no norm yet; take one for the check.
+            check_norm = grad_norm
+            if check_norm is None:
+                grads = [p.grad for p in run.step_params if p.grad is not None]
+                check_norm = nn.utils.get_total_norm(grads) if grads else None
+            stepped = check_norm is None or bool(torch.isfinite(check_norm))
             if stepped:
                 run.optim.step()
         if stepped:

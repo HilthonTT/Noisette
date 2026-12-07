@@ -51,12 +51,21 @@ def snapshot_epoch(ckpt_dir: Path, source: Path, *, epoch: int, keep: int) -> No
     """
     if keep <= 0 or not source.is_file():
         return
-    copy_checkpoint(source, ckpt_dir / f"epoch_{epoch + 1:04d}.pt")
+    number = epoch + 1
+    copy_checkpoint(source, ckpt_dir / f"epoch_{number:04d}.pt")
     # Ordered by the epoch number, not the name: the zero padding runs out at
     # epoch 9999, and past it "epoch_10000.pt" sorts before "epoch_9999.pt" —
     # so a name sort would prune the newest snapshot and keep the oldest.
+    # Snapshots numbered past this epoch are left out: they belong to a run
+    # this one resumed from an earlier point of, and counting them would make
+    # the snapshot just written the oldest, pruned the moment it lands. This
+    # run overwrites them as it reaches their numbers.
     snapshots = sorted(
-        (p for p in ckpt_dir.glob("epoch_*.pt") if p.stem[len("epoch_") :].isdigit()),
+        (
+            p
+            for p in ckpt_dir.glob("epoch_*.pt")
+            if p.stem[len("epoch_") :].isdigit() and int(p.stem[len("epoch_") :]) <= number
+        ),
         key=lambda p: int(p.stem[len("epoch_") :]),
     )
     for stale in snapshots[: max(len(snapshots) - keep, 0)]:

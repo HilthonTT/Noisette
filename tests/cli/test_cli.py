@@ -787,7 +787,7 @@ def test_list_one_kind_prints_a_name_per_line(capsys):
     assert capsys.readouterr().out.splitlines() == ["unet"]
 
 
-def test_import_makes_a_script_registration_nameable(tmp_path, capsys):
+def test_import_makes_a_script_registration_nameable(tmp_path, capsys, isolated_imports):
     from noisette.diffusion.samplers import SAMPLERS
 
     script = tmp_path / "my_parts.py"
@@ -806,3 +806,55 @@ def test_an_import_that_fails_is_one_line_of_error(capsys):
     assert "no_such_module_here" in capsys.readouterr().err
     assert main(["--import", "missing.py", "list"]) == 1
     assert "no such file" in capsys.readouterr().err
+
+
+@pytest.fixture
+def isolated_imports(monkeypatch):
+    """Undo what an ``--import`` of a file does to ``sys.path`` and ``sys.modules``."""
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    before = set(sys.modules)
+    yield
+    for name in set(sys.modules) - before:
+        del sys.modules[name]
+
+
+def test_an_imported_script_is_importable_by_its_own_name(tmp_path, isolated_imports):
+    """DataLoader workers that spawn must be able to unpickle classes defined in it."""
+    import pickle
+
+    script = tmp_path / "parts_for_workers.py"
+    script.write_text("class Thing:\n    pass\n")
+    cli_commands.import_extensions([str(script)])
+
+    module = sys.modules["parts_for_workers"]
+    thing = module.Thing()
+    # What a worker does: re-import the module named in the pickle, from sys.path.
+    assert str(tmp_path) in sys.path
+    assert type(pickle.loads(pickle.dumps(thing))) is module.Thing
+
+
+def test_an_imported_script_whose_name_is_taken_is_refused(tmp_path, isolated_imports):
+    script = tmp_path / "json.py"
+    script.write_text("raise SystemExit('must not run')\n")
+    with pytest.raises(ImportError, match="rename the file"):
+        cli_commands.import_extensions([str(script)])
+
+
+def test_an_import_that_raises_is_one_line_of_error(tmp_path, capsys, isolated_imports):
+    script = tmp_path / "broken_parts.py"
+    script.write_text("raise ValueError('a sampler named x is already registered')\n")
+    assert main(["--import", str(script), "list"]) == 1
+    err = capsys.readouterr().err
+    assert "already registered" in err
+    assert "Traceback" not in err
+    assert "broken_parts" not in sys.modules
+
+
+def test_import_after_the_subcommand_is_not_run(tmp_path, capsys, isolated_imports):
+    """The parser refuses it there, so importing it first would only run its side effects."""
+    marker = tmp_path / "ran"
+    script = tmp_path / "side_effects.py"
+    script.write_text(f"open({str(marker)!r}, 'w').close()\n")
+    with pytest.raises(SystemExit):
+        main(["list", "--import", str(script)])
+    assert not marker.exists()

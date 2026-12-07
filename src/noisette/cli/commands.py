@@ -245,22 +245,73 @@ def import_extensions(targets: Sequence[str]) -> None:
     """
     for target in targets:
         path = Path(target)
-        if path.suffix == ".py":
-            if not path.is_file():
-                raise ImportError(f"--import {target}: no such file")
-            spec = importlib.util.spec_from_file_location(f"noisette_ext_{path.stem}", path)
-            if spec is None or spec.loader is None:
-                raise ImportError(f"--import {target}: cannot load it as a module")
-            module = importlib.util.module_from_spec(spec)
-            sys.modules[spec.name] = module
-            spec.loader.exec_module(module)
-        else:
-            try:
+        try:
+            if path.suffix == ".py":
+                _import_file(path)
+            else:
                 importlib.import_module(target)
-            except ModuleNotFoundError as exc:
-                raise ImportError(
-                    f"--import {target}: {exc}; give a .py path, or install the package"
-                ) from exc
+        except ModuleNotFoundError as exc:
+            hint = "" if path.suffix == ".py" else "; give a .py path, or install the package"
+            raise ImportError(f"--import {target}: {exc}{hint}") from exc
+        except ImportError as exc:
+            raise ImportError(f"--import {target}: {exc}") from exc
+        except Exception as exc:
+            raise ImportError(f"--import {target}: {type(exc).__name__}: {exc}") from exc
+
+
+def _import_file(path: Path) -> None:
+    """Import a ``.py`` file under its own name, from its own directory.
+
+    Under its own name, and with its directory on ``sys.path``, rather than
+    loaded from a spec under a made-up name: DataLoader workers on Windows and
+    macOS are fresh processes that unpickle the dataset, and a class defined in
+    the file can only be unpickled if the worker can import its module by the
+    name recorded in the pickle. Workers inherit the parent's ``sys.path``.
+
+    Raises:
+        ImportError: if the file is missing, or its name is already taken by
+            another module, which would be imported in its place.
+    """
+    if not path.is_file():
+        raise ImportError("no such file")
+    resolved = path.resolve()
+    name = resolved.stem
+    folder = str(resolved.parent)
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    existing = sys.modules.get(name)
+    if existing is None:
+        found = importlib.util.find_spec(name)
+        origin = found.origin if found is not None else None
+    else:
+        origin = getattr(existing, "__file__", None)
+    if origin is None or Path(origin).resolve() != resolved:
+        raise ImportError(
+            f"the module name {name!r} is taken by {origin or 'a built-in module'}; rename the file"
+        )
+    try:
+        importlib.import_module(name)
+    except BaseException:
+        sys.modules.pop(name, None)
+        raise
+
+
+def _leading_options(argv: Sequence[str]) -> list[str]:
+    """The arguments before the subcommand: the only place ``--import`` goes.
+
+    The real parser accepts ``--import`` only there, so importing one that
+    appears after the subcommand would run its code and then fail anyway.
+    """
+    end = 0
+    while end < len(argv):
+        token = argv[end]
+        if token == "--import":
+            end += 2
+        elif token.startswith("-"):
+            end += 1
+        else:
+            break
+    return list(argv[:end])
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -276,7 +327,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     # offers the registered names as choices, and those are what it adds.
     pre = argparse.ArgumentParser(add_help=False)
     pre.add_argument("--import", dest="imports", action="append", default=[])
-    early, _ = pre.parse_known_args(argv)
+    leading = _leading_options(sys.argv[1:] if argv is None else argv)
+    early, _ = pre.parse_known_args(leading)
     try:
         import_extensions(early.imports)
     except ImportError as exc:

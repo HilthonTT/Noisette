@@ -1335,8 +1335,15 @@ def test_a_non_finite_stored_best_does_not_block_a_real_one(tiny_cfg, monkeypatc
     assert (best, new) == (0.7, 0.7)
 
 
-def test_a_non_finite_gradient_skips_the_step_without_a_scaler(tiny_cfg, tmp_path, monkeypatch):
-    """float32 has no scaler to skip an overflowed step, so the loop has to."""
+@pytest.mark.parametrize("grad_clip", [1.0, 0.0])
+def test_a_non_finite_gradient_skips_the_step_without_a_scaler(
+    tiny_cfg, tmp_path, monkeypatch, grad_clip
+):
+    """float32 has no scaler to skip an overflowed step, so the loop has to.
+
+    With clipping off too: there is no clip norm then, but the guard is no
+    less needed.
+    """
     good = torch.randn(4, 1, 16, 16)
     poisoned = good.clone()
     poisoned[0, 0, 0, 0] = float("nan")
@@ -1346,7 +1353,7 @@ def test_a_non_finite_gradient_skips_the_step_without_a_scaler(tiny_cfg, tmp_pat
         num_epochs=1,
         num_classes=None,
         lr_warmup=0,
-        grad_clip=1.0,
+        grad_clip=grad_clip,
         ema_decay=0.0,
         ema_warmup=0,
         val_every=0,
@@ -1404,3 +1411,59 @@ def test_snapshot_pruning_orders_by_epoch_not_by_name(tmp_path):
     # A file that is not a numbered snapshot is somebody else's, and is left alone.
     assert kept == {"epoch_9999.pt", "epoch_10000.pt", "epoch_best.pt"}
     assert (tmp_path / "epoch_10000.pt").read_bytes() == b"newest"
+
+
+def test_snapshot_pruning_keeps_the_new_one_after_resuming_from_an_earlier_epoch(tmp_path):
+    """Snapshots from past the resume point must not push the new one out at once."""
+    for name in ("epoch_0003.pt", "epoch_0009.pt", "epoch_0010.pt"):
+        (tmp_path / name).write_bytes(b"old")
+    last = tmp_path / "last.pt"
+    last.write_bytes(b"newest")
+
+    artifacts_module.snapshot_epoch(tmp_path, last, epoch=4, keep=1)
+
+    kept = {p.name for p in tmp_path.glob("epoch_*.pt")}
+    # The later ones are left for this run to overwrite as it reaches them.
+    assert kept == {"epoch_0005.pt", "epoch_0009.pt", "epoch_0010.pt"}
+    assert (tmp_path / "epoch_0005.pt").read_bytes() == b"newest"
+
+
+def test_a_resume_takes_the_optimiser_settings_from_the_new_config(tiny_cfg, tmp_path):
+    """``--resume ckpt --set lr=...`` has to change the rate, not only the stored config."""
+    cfg = dataclasses.replace(tiny_cfg, lr_warmup=8)
+    train_module.train(cfg)
+
+    diffusion = model_module.build_model(cfg)
+    ema = EMA(diffusion.net, decay=cfg.ema_decay, warmup=cfg.ema_warmup)
+    new_lr = cfg.lr / 10
+    optim = torch.optim.AdamW(
+        diffusion.parameters(), lr=new_lr, betas=(0.5, 0.9), weight_decay=0.25
+    )
+    sched = torch.optim.lr_scheduler.LambdaLR(
+        optim, lr_lambda=lambda step: lr_module._warmup_lr(step, cfg.lr_warmup)
+    )
+    scaler = torch.amp.GradScaler("cpu", enabled=False)
+
+    ckpt = ckpt_module.read_checkpoint(cfg.ckpt_dir / "last.pt")
+    assert ckpt["optim"]["param_groups"][0]["lr"] != pytest.approx(new_lr * 4 / 8)
+    train_setup.restore_run(
+        ckpt,
+        resume=cfg.ckpt_dir / "last.pt",
+        diffusion=diffusion,
+        ema=ema,
+        optim=optim,
+        scaler=scaler,
+        sched=sched,
+        full_fp16=False,  # agrees with the checkpoint, so the moments are loaded
+        say=lambda _message: None,
+    )
+
+    group = optim.param_groups[0]
+    assert ckpt["optim"]["state"]  # the moments did come back
+    assert group["lr"] == pytest.approx(new_lr * 4 / 8)
+    assert sched.get_last_lr()[0] == pytest.approx(group["lr"])
+    assert group["betas"] == (0.5, 0.9)
+    assert group["weight_decay"] == 0.25
+    assert sched.base_lrs == [new_lr]
+    sched.step()
+    assert group["lr"] == pytest.approx(new_lr * 5 / 8)

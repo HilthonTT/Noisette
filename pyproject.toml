@@ -177,7 +177,14 @@ markers = [
     "slow: tests that take more than a few seconds (deselect with '-m \"not slow\"')",
     "gpu: tests that require a CUDA device",
 ]
-filterwarnings = ["error", "default::DeprecationWarning"]
+filterwarnings = [
+    "error",
+    "default::DeprecationWarning",
+    # macOS CI runners are VMs whose paravirtual GPU lacks Metal 2.0. The first
+    # backward pass makes autograd probe MPS, which warns once — in whichever
+    # test happens to run backward first. It is about the host, not the code.
+    "ignore:Skipping device .* that does not support Metal:UserWarning",
+]
 
 # ---------------------------------------------------------------------------
 # coverage

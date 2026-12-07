@@ -351,6 +351,14 @@ def restore_run(
     """
     was_full_fp16 = bool((ckpt.get("config") or {}).get("full_fp16", False))
     moments_fit = was_full_fp16 == full_fp16
+    # Loading the optimiser and schedule state puts back the old run's
+    # hyperparameters along with its moments and step count. The optimiser
+    # and schedule were built from *this* run's config, which a resume may
+    # have changed with ``--set lr=...``; note what they hold so it can win.
+    configured: list[dict[str, Any]] = [
+        {k: g[k] for k in ("betas", "eps", "weight_decay") if k in g} for g in optim.param_groups
+    ]
+    configured_base_lrs = list(sched.base_lrs)
     start_epoch = restore_checkpoint(
         ckpt,
         diffusion=diffusion,
@@ -369,7 +377,25 @@ def restore_run(
     # param groups still hold the schedule's step-0 value — zero under any
     # warmup — until the first ``sched.step()``, which comes after the first
     # optimiser step. Put the rate the schedule is at into the groups now.
-    for param_group, lr in zip(optim.param_groups, sched.get_last_lr(), strict=True):
+    #
+    # The schedule is a multiplier on the base rate, so the configured base
+    # rate scaled by where the restored schedule stands is the rate to use.
+    last_lrs = sched.get_last_lr()
+    new_lrs: list[float | torch.Tensor] = []
+    for param_group, kept, old_base, new_base, last in zip(
+        optim.param_groups,
+        configured,
+        sched.base_lrs,
+        configured_base_lrs,
+        last_lrs,
+        strict=True,
+    ):
+        param_group.update(kept)
+        param_group["initial_lr"] = new_base
+        new_lrs.append(last * new_base / old_base if old_base else new_base)
+    sched.base_lrs = configured_base_lrs
+    sched._last_lr = new_lrs
+    for param_group, lr in zip(optim.param_groups, new_lrs, strict=True):
         param_group["lr"] = lr
     best_val: float | None = ckpt.get("best_val")
     replayed = restore_rng_state(ckpt) if restore_rng else True
