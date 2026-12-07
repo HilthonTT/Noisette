@@ -1,4 +1,4 @@
-# Training config for `tinydiffusion train --config configs/mnist.toml`.
+# Training config for `noisette train --config configs/mnist.toml`.
 #
 # These values are the TrainConfig defaults, written out so a run is
 # reproducible from the file alone — the one exception is [conditioning],
@@ -97,4 +97,4 @@ log_console = true      # per-epoch metrics table
 log_jsonl = true        # append metrics.jsonl
 tensorboard = false     # needs the 'tracking' extra
 wandb = false           # stream to Weights & Biases; needs the 'tracking' extra
-wandb_project = "tinydiffusion"
+wandb_project = "noisette"

@@ -63,7 +63,7 @@ run has epochs, and reading it straight through shows the loss doubling back on
 itself. `read_metrics` resolves that, keeping the newest session per step:
 
 ```bash
-python -c "from pathlib import Path;from tinydiffusion.utils import read_metrics;[print(r['step'], r['train/loss']) for r in read_metrics(Path('runs/mnist/metrics.jsonl'))]"
+python -c "from pathlib import Path;from noisette.utils import read_metrics;[print(r['step'], r['train/loss']) for r in read_metrics(Path('runs/mnist/metrics.jsonl'))]"
 ```
 
 A metric that went to NaN or an infinity — a diverged run, most often — is
@@ -76,7 +76,7 @@ not JSON, and `jq` and `pandas.read_json` reject a file containing one outright.
 actually have — whether the loss is still falling, whether the held-out score
 has turned back up, and which quarter of the schedule the error sits in. It
 needs the `plots` extra (`uv sync --all-extras`, or
-`pip install 'tinydiffusion[plots]'`):
+`pip install 'noisette[plots]'`):
 
 ```bash
 ./scripts/run.sh plot runs/mnist --out contents/metrics.png
@@ -109,7 +109,7 @@ legend that reads itself.
 
 Two further sinks, both optional and both off by default. They need the
 `tracking` extra (`uv sync --all-extras`, or
-`pip install 'tinydiffusion[tracking]'`). Neither replaces `metrics.jsonl`,
+`pip install 'noisette[tracking]'`). Neither replaces `metrics.jsonl`,
 which is written either way and stays what `plot` reads.
 
 TensorBoard writes to `log_dir/tb`:
@@ -143,7 +143,7 @@ being told.
 | `--log-dir` | `log_dir` | Where `metrics.jsonl` and `tb/` are written |
 | `--tensorboard` | `tensorboard` | Also write TensorBoard events |
 | `--wandb` | `wandb` | Also stream to Weights & Biases |
-| `--wandb-project` | `wandb_project` | W&B project to log into (default `tinydiffusion`) |
+| `--wandb-project` | `wandb_project` | W&B project to log into (default `noisette`) |
 | `--quiet` | `log_console` | Suppress the per-epoch table |
 
 An unpassed flag leaves the config file's value alone, so `--tensorboard` or

@@ -56,7 +56,7 @@ settings stored in the checkpoint when [resuming](#resuming).
 ./scripts/run.sh tui --config configs/mnist.toml --start  # or start straight away
 ```
 
-It needs the `tui` extra (`pip install 'tinydiffusion[tui]'`), which pulls in
+It needs the `tui` extra (`pip install 'noisette[tui]'`), which pulls in
 [Textual](https://textual.textualize.io/). Without it the command says so in
 one line, the way `plot` and `serve` do for theirs.
 
@@ -109,8 +109,8 @@ about 72 the sidebar goes too, leaving the charts and the samples the width.
 
 #### Themes
 
-Thirty-odd of them: ten written for this dashboard (`tinydiffusion` and
-`tinydiffusion-light`, `latent`, `ember`, `mint`, `oceanic`, `synthwave`,
+Thirty-odd of them: ten written for this dashboard (`noisette` and
+`noisette-light`, `latent`, `ember`, `mint`, `oceanic`, `synthwave`,
 `noir`, `paper`, `arctic`) alongside every theme Textual ships — Nord, Gruvbox,
 Dracula, Tokyo Night, Catppuccin, Monokai, Flexoki, Solarized, Rosé Pine and
 the rest. `t` opens the picker, which applies each one as the highlight moves
@@ -118,8 +118,8 @@ so the choice is made by eye; `d` and `D` walk the same list a keypress at a
 time. The colours reach the charts, the bars and the tiles, not only the
 borders.
 
-Whatever is chosen is remembered in `~/.config/tinydiffusion/tui.json` and used
-the next time the dashboard opens. `TINYDIFFUSION_CONFIG_DIR` moves that file,
+Whatever is chosen is remembered in `~/.config/noisette/tui.json` and used
+the next time the dashboard opens. `NOISETTE_CONFIG_DIR` moves that file,
 `XDG_CONFIG_HOME` moves the directory it sits under, and a missing or
 unreadable one simply means the default.
 
@@ -252,7 +252,7 @@ pauses and asks whether to stop, and if so whether to checkpoint first:
 stop training? [y/N] y
 save a checkpoint so training can resume later? [Y/n] y
 saved checkpoints/interrupted.pt (3 epochs complete, plus a partial epoch)
-resume with: tinydiffusion train --resume checkpoints/interrupted.pt
+resume with: noisette train --resume checkpoints/interrupted.pt
 ```
 
 Answering `n` to the first question resumes training where it left off. A

@@ -175,11 +175,11 @@ single-process run looks like, so the path everything else in this document
 describes is untouched.
 
 ```bash
-torchrun --nproc_per_node=4 -m tinydiffusion train --config configs/cifar10.toml
+torchrun --nproc_per_node=4 -m noisette train --config configs/cifar10.toml
 ```
 
-`--nproc_per_node` is how many GPUs on this machine to use; `-m tinydiffusion`
-is the same CLI the `tinydiffusion` command runs, addressed as a module because
+`--nproc_per_node` is how many GPUs on this machine to use; `-m noisette`
+is the same CLI the `noisette` command runs, addressed as a module because
 that is what a launcher can hand to the processes it starts. Every flag and
 `--set` override works exactly as it does on one GPU.
 
@@ -246,14 +246,14 @@ A few things that are worth knowing before you reach for this:
 > **Measured on CPU over gloo, not on multiple GPUs.** The developer machine
 > behind these docs has one GPU. What is verified is correctness — that the
 > ranks shard the data disjointly, end on bit-identical weights, and write
-> exactly one set of files — by `tests/test_distributed.py`, which runs a real
+> exactly one set of files — by `tests/training/test_distributed.py`, which runs a real
 > two-process group on the CPU. The NCCL path and any speedup figure are
 > unmeasured. Treat the scaling as untested and check `time/images_per_second`
 > on your own hardware.
 
 ### Choosing a dataset
 
-`dataset` names an entry in the registry in `tinydiffusion/data/datasets.py`:
+`dataset` names an entry in the registry in `noisette/data/datasets.py`:
 
 | Name | Channels | Native size | Classes | Flips |
 | --- | --- | --- | --- | --- |
@@ -558,8 +558,8 @@ starting it over, not `--resume`.
 | `log_jsonl` | `true` | Append `metrics.jsonl` |
 | `tensorboard` | `false` | TensorBoard events; needs the `tracking` extra |
 | `wandb` | `false` | Stream to Weights & Biases; needs the `tracking` extra and an authenticated `wandb` |
-| `wandb_project` | `tinydiffusion` | W&B project to log into |
+| `wandb_project` | `noisette` | W&B project to log into |
 
 `configs/mnist.toml` lists every field with its default, `[conditioning]`
 aside;
-`TrainConfig` in `src/tinydiffusion/training/config.py` is the source of truth.
+`TrainConfig` in `src/noisette/training/config.py` is the source of truth.

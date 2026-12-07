@@ -11,7 +11,7 @@ else {
     if ($onPath) { $candidates += $onPath.Source }
 }
 
-$probe = "import importlib.util,sys; sys.exit(0 if importlib.util.find_spec('tinydiffusion') else 1)"
+$probe = "import importlib.util,sys; sys.exit(0 if importlib.util.find_spec('noisette') else 1)"
 $interpreter = $null
 $runnable = $null
 $broken = @()
@@ -52,7 +52,7 @@ if (-not $interpreter) {
         Write-Host '           uv sync --all-extras --dev'
     }
     elseif ($runnable) {
-        Write-Host "run.ps1: tinydiffusion is not installed in $runnable"
+        Write-Host "run.ps1: noisette is not installed in $runnable"
         Write-Host "         install it with:  uv sync --all-extras --dev"
         Write-Host "                      or:  & '$runnable' -m pip install -e ."
     }
@@ -63,7 +63,7 @@ if (-not $interpreter) {
         Write-Host '           uv sync --all-extras --dev'
     }
     else {
-        Write-Host 'run.ps1: found no Python with tinydiffusion installed.'
+        Write-Host 'run.ps1: found no Python with noisette installed.'
         Write-Host '         Set one up with:  uv sync --all-extras --dev'
     }
     exit 1
@@ -74,5 +74,5 @@ if ($forwarded.Count -eq 0) { $forwarded = @('--help') }
 
 $ErrorActionPreference = 'Continue'
 
-& $interpreter -m tinydiffusion.cli @forwarded
+& $interpreter -m noisette.cli @forwarded
 exit $LASTEXITCODE

@@ -7,4 +7,4 @@ if ($forwarded.Count -gt 0 -and $forwarded[0] -notlike '-*') {
     $forwarded = @($forwarded | Select-Object -Skip 1)
 }
 
-Invoke-TinyDiffusion ($cli + $forwarded)
+Invoke-Noisette ($cli + $forwarded)

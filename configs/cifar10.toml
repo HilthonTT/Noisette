@@ -1,4 +1,4 @@
-# Training config for `tinydiffusion train --config configs/cifar10.toml`.
+# Training config for `noisette train --config configs/cifar10.toml`.
 #
 # CIFAR-10 rather than MNIST: three channels instead of one, at the same 32px,
 # and a far harder distribution. Everything downstream reads the channel count

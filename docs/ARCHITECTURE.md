@@ -1,11 +1,12 @@
 # Architecture
 
-How TinyDiffusion is put together, and why each piece is where it is. For
+How Noisette is put together, and why each piece is where it is. For
 running it, see [USAGE.md](../USAGE.md); for installing it, see
 [INSTALL.md](INSTALL.md).
 
 - [The shape of a run](#the-shape-of-a-run)
 - [Module map](#module-map)
+- [Extension points](#extension-points)
 - [The forward process](#the-forward-process)
 - [The backbone](#the-backbone)
 - [Parameterisation](#parameterisation)
@@ -25,14 +26,14 @@ config (TOML)  ──▶  training/config.py  ──▶  training/train.py
                                                 │  noise to a random t
    diffusion/schedules.py ── coefficients ─────▶│  score the prediction
                                                 │
-   models/unet.py ◀── (x_t, t, class) ──────────┤
+   models/architectures.py ◀── (x_t, t, class) ─┤
                                                 │
                           training/ema.py ◀─────┤  shadow weights
                                                 │
                     per epoch: checkpoint, sample grid, metrics.jsonl
                                                 │
                                                 ▼
-        sampling.py / evaluation.py / metrics/ / server/ / tui/
+   generation/pipeline.py / metrics/ / server/ / tui/ / cli/
 ```
 
 Training and inference share one contract: a checkpoint carries the config that
@@ -43,26 +44,55 @@ same model and the same process without being told how.
 
 | Module | Holds |
 | --- | --- |
+| `__init__.py` | The public API — `load`, `Pipeline`, `train`, the `register_*` functions — imported lazily |
+| `registry.py` | `Registry`: the named, plugin-extensible collections every config choice is looked up in |
+| `generation/pipeline.py` | `Pipeline`: a loaded checkpoint that returns images as tensors |
+| `generation/{sampling,interpolation}.py` | The `sample` and `interpolate` commands: the pipeline, written to disk |
 | `cli/` | `parser.py` declares every subcommand's flags, `options.py` turns their text into values, `commands.py` runs them |
 | `training/config.py` | The config schema, its defaults, and validation |
 | `training/train.py` | The assembly: resolve a run, build it, drive its epochs |
 | `training/{setup,plan,batches,loop,artifacts,reporting}.py` | The decisions before the first batch, the line announcing them, the batches fixed once, a batch and an epoch, the grids and checkpoints written, and how the numbers get out |
 | `training/{ema,lr,validation,checkpoints,distributed,observer}.py` | Weight averaging, the LR ramp, held-out scoring, save/resume, DDP, and the seam the TUI reports through |
-| `diffusion/schedules.py` | Beta schedules and every coefficient derived from them |
+| `diffusion/schedules.py` | The schedule registry, the beta schedules, and every coefficient derived from them |
 | `diffusion/ddpm.py` | The baseline process: predict epsilon, fixed variance, MSE |
 | `diffusion/gaussian_diffusion.py` | The generalised process, and the variational bound |
 | `diffusion/parameterization.py` | The four choices it takes: mean type, variance type, objective, loss weighting |
 | `diffusion/{ddim,dpm_solver,heun,plms,samplers}.py` | The reverse chains, and the registry that names them |
 | `diffusion/{prediction,latents,timesteps,losses}.py` | Shared sampler arithmetic, x_T, timestep draws, likelihood terms |
 | `diffusion/guidance.py` | Classifier-free guidance, as a wrapper round the network |
-| `models/{unet,blocks,embeddings}.py` | The backbone, its ResBlocks and attention, its embeddings |
-| `metrics/` | FID, sFID, KID, precision/recall, the Inception Score, Inception features, and the reference cache |
-| `sweep.py` | The hyperparameter grid, and the directory per point that keeps its runs apart |
+| `models/architectures.py` | The architecture registry, `NetworkSpec`, and the `Denoiser` contract a network meets |
+| `models/{unet,blocks,embeddings}.py` | The default backbone, its ResBlocks and attention, its embeddings |
+| `metrics/` | FID, sFID, KID, precision/recall, the Inception Score, Inception features, the reference cache, and (`likelihood.py`) held-out loss and bits per dimension |
+| `experiments/sweep.py` | The hyperparameter grid, and the directory per point that keeps its runs apart |
+| `experiments/plotting.py` | Figures from one or more runs' `metrics.jsonl` |
 | `data/datasets.py` | The dataset registry — MNIST, Fashion-MNIST, CIFAR-10 |
 | `data/folder.py` | `dataset = "folder"`: a directory of your own images, and how it is split |
 | `tui/` | The training dashboard |
 | `server/` | The JSON sampling API |
 | `utils/` | Device selection, precision, seeding, metric logging |
+
+## Extension points
+
+Every name a config gives is looked up in a `noisette.registry.Registry`:
+
+| Registry | Config field | Register with | Entry-point group |
+| --- | --- | --- | --- |
+| `SAMPLERS` | `sampler`, `--sampler` | `register_sampler` | `noisette.samplers` |
+| `SPACINGS` | `sample_spacing`, `--spacing` | `register_spacing` | `noisette.spacings` |
+| `SCHEDULES` | `schedule` | `register_schedule` | `noisette.schedules` |
+| `DATASETS` | `dataset` | `register_dataset` | `noisette.datasets` |
+| `ARCHITECTURES` | `architecture`, `model_options` | `register_architecture` | `noisette.architectures` |
+
+Entries come from three places: the built-ins, code that registers before the
+name is used (including a script passed to the CLI's `--import`), and the entry
+points of installed packages, which are read the first time a registry is
+consulted. A checkpoint stores names, not code, so loading one needs its names
+registered in the loading process; the error says which one is missing.
+
+What stays closed is what the diffusion maths depends on: the four
+parameterisation enums (`predict`, `variance`, `objective`, `loss_weighting`)
+each change the process's equations, and adding one is a change to
+`gaussian_diffusion.py`, not a registration.
 
 ## The forward process
 
@@ -77,7 +107,8 @@ magnitude.
 
 ## The backbone
 
-`models/unet.py` is the DDPM U-Net: pre-activation ResBlocks with FiLM time
+`models/architectures.py` names the network a run trains; the default,
+`unet`, is `models/unet.py`, the DDPM U-Net: pre-activation ResBlocks with FiLM time
 conditioning at every resolution, self-attention at chosen scales, and a
 spatial bottleneck.
 
@@ -149,7 +180,7 @@ and sampling both draw from the EMA weights.
 and does nothing at all when one does not:
 
 ```bash
-torchrun --nproc_per_node=4 -m tinydiffusion train --config configs/mnist.toml
+torchrun --nproc_per_node=4 -m noisette train --config configs/mnist.toml
 ```
 
 Each GPU gets a complete copy of the network and a disjoint shard of each
@@ -181,7 +212,7 @@ That half does not depend on the checkpoint, which is what makes sweeping
 `--guidance` or `--steps` affordable. sFID's reference half is a different
 feature space, so it is a separate entry under the same key.
 
-`evaluation.py` reports the other kind of number: the held-out loss, and with
+`metrics/likelihood.py` reports the other kind of number: the held-out loss, and with
 `--bpd` the full variational bound `gaussian_diffusion.py` defines. The bound is
 the one figure comparable across parameterisations and against published
 likelihoods, and it costs a network evaluation per timestep per image — so it is

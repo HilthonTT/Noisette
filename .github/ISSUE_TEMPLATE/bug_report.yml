@@ -29,7 +29,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: TinyDiffusion version
+      label: Noisette version
       placeholder: "0.1.0 or commit sha"
     validations:
       required: true

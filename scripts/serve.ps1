@@ -8,4 +8,4 @@ if ($forwarded.Count -gt 0 -and $forwarded[0] -notlike '-*') {
 }
 
 $cli = @('serve', '--checkpoint', (Resolve-CheckpointPath $checkpoint))
-Invoke-TinyDiffusion ($cli + $forwarded)
+Invoke-Noisette ($cli + $forwarded)

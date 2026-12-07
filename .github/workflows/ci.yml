@@ -151,11 +151,11 @@ jobs:
           key: mnist-v1
 
       - name: Train one epoch
-        run: uv run tinydiffusion train --config configs/smoke.toml --set num_workers=2
+        run: uv run noisette train --config configs/smoke.toml --set num_workers=2
 
       - name: Sample the checkpoint
         run: >-
-          uv run tinydiffusion sample
+          uv run noisette sample
           --checkpoint runs/smoke/checkpoints/last.pt
           --out runs/smoke/gen.png --num-images 8 --labels 0,1,2,3
 
@@ -163,7 +163,7 @@ jobs:
       # only this job ever runs them against a real checkpoint.
       - name: Sample with the fast solver on a quadratic grid
         run: >-
-          uv run tinydiffusion sample
+          uv run noisette sample
           --checkpoint runs/smoke/checkpoints/last.pt
           --out runs/smoke/gen_dpmpp.png --num-images 8
           --sampler dpmpp --steps 15 --spacing quadratic
@@ -173,30 +173,30 @@ jobs:
       # unit test noticing.
       - name: Sample on the karras grid
         run: >-
-          uv run tinydiffusion sample
+          uv run noisette sample
           --checkpoint runs/smoke/checkpoints/last.pt
           --out runs/smoke/gen_karras.png --num-images 4
           --steps 20 --spacing karras
 
       - name: Walk between two latents
         run: >-
-          uv run tinydiffusion interpolate
+          uv run noisette interpolate
           --checkpoint runs/smoke/checkpoints/last.pt
           --out runs/smoke/walk.png --steps 6 --labels 7
 
       - name: Score the checkpoint
-        run: uv run tinydiffusion eval --checkpoint runs/smoke/checkpoints/best.pt
+        run: uv run noisette eval --checkpoint runs/smoke/checkpoints/best.pt
 
       # The only place the figure is drawn from metrics a real run wrote, which
       # is where the panel names and the metric names have to agree.
       - name: Plot the run's metrics
-        run: uv run tinydiffusion plot runs/smoke --out runs/smoke/metrics.png
+        run: uv run noisette plot runs/smoke --out runs/smoke/metrics.png
 
       - name: Resume from the checkpoint
         # Nothing to run — the checkpoint already covers the config's one epoch
         # — but it exercises the compatibility check and the config round trip,
         # which is where a resume actually breaks.
-        run: uv run tinydiffusion train --resume runs/smoke/checkpoints/last.pt
+        run: uv run noisette train --resume runs/smoke/checkpoints/last.pt
 
       - name: Check the run produced what it promises
         run: |

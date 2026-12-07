@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/tinydiffusion
+      url: https://pypi.org/p/noisette
     permissions:
       id-token: write # Trusted publishing — no API token stored in the repo.
     steps:

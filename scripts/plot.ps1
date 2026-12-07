@@ -8,4 +8,4 @@ while ($forwarded.Count -gt 0 -and $forwarded[0] -notlike '-*') {
 }
 if ($runs.Count -eq 0) { $runs = @((Resolve-RunPath 'mnist')) }
 
-Invoke-TinyDiffusion (@('plot') + $runs + $forwarded)
+Invoke-Noisette (@('plot') + $runs + $forwarded)

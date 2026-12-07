@@ -40,7 +40,7 @@ see [What is not measured](#what-is-not-measured).
 `configs/mnist.toml`, class-conditional on the ten digits, 6.95M parameters.
 
 ```bash
-tinydiffusion train --config configs/mnist.toml \
+noisette train --config configs/mnist.toml \
   --set 'ckpt_dir="runs/results-mnist/checkpoints"' \
   --set 'out_dir="runs/results-mnist/contents"' \
   --log-dir runs/results-mnist
@@ -54,7 +54,7 @@ tinydiffusion train --config configs/mnist.toml \
 ### Sample quality
 
 ```bash
-tinydiffusion fid --checkpoint runs/results-mnist/checkpoints/best.pt \
+noisette fid --checkpoint runs/results-mnist/checkpoints/best.pt \
   --num-images 5000 --split train --kid --precision-recall --seed 0
 ```
 
@@ -121,7 +121,7 @@ one that has none:
 - **Multi-GPU throughput.** The scaling claim is untested — one GPU here. What
   *is* verified is that a two-rank group shards the data disjointly, ends on
   bit-identical weights and writes exactly one set of files
-  (`tests/test_distributed.py`, real subprocesses over gloo).
+  (`tests/training/test_distributed.py`, real subprocesses over gloo).
 - **Sampler and spacing comparisons.** USAGE.md argues DPM-Solver++ at 15–20
   steps reaches DDIM's 50-step quality, and that `quadratic` and `karras`
   spacing move a score. Both are reasoned rather than measured on a scored
@@ -134,8 +134,8 @@ one that has none:
 
 ```bash
 uv sync --all-extras --dev
-tinydiffusion train --config configs/mnist.toml --epochs 8
-tinydiffusion fid --checkpoint checkpoints/best.pt \
+noisette train --config configs/mnist.toml --epochs 8
+noisette fid --checkpoint checkpoints/best.pt \
   --num-images 5000 --split train --kid --precision-recall --seed 0
 ```
 
