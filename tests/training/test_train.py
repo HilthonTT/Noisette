@@ -1428,7 +1428,7 @@ def test_snapshot_pruning_keeps_the_new_one_after_resuming_from_an_earlier_epoch
     assert (tmp_path / "epoch_0005.pt").read_bytes() == b"newest"
 
 
-def test_a_resume_takes_the_optimiser_settings_from_the_new_config(tiny_cfg, tmp_path):
+def test_a_resume_takes_the_optimiser_settings_from_the_new_config(tiny_cfg, fake_loader, tmp_path):
     """``--resume ckpt --set lr=...`` has to change the rate, not only the stored config."""
     cfg = dataclasses.replace(tiny_cfg, lr_warmup=8)
     train_module.train(cfg)
